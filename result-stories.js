@@ -53,6 +53,8 @@
       story.method=`업무 상황 24개를 8개 관점으로 나눠 각 3개 답변을 읽었어요. 별명은 가장 뚜렷한 관점을 대표로 고른 재미 표현이에요.${ties.length>1?` 같은 강도로 나온 관점이 ${ties.length}개라 별명 하나가 나의 전체 스타일을 뜻하지 않아요.`:''}${mixed.length?` ${mixed.length}개 관점은 한 방향으로 묶기 어려워 ‘상황에 따라 선택’으로 표시했어요.`:''} 밸런스 게임과 업무·생활 의견은 이 판단에 넣지 않았어요.`;
     }
     story.character=Flair.personal(dims);
+    story.illustration=story.character.illustration;
+    story.acknowledgement=story.character.acknowledgement;
     story.title=`${name}님은 ‘${story.character.title}’`;
     story.paragraphs=story.character.paragraphs;
     story.basis=focus.slice(0,2).map(d=>{const e=d.examples[0]||d.evidence[0];return {name:'내가 고른 답',number:e.q.surveyNumber,text:e.option.text};});
@@ -78,6 +80,7 @@
     story.title=copy.title;
     story.character=copy;
     story.illustration=copy.illustration;
+    story.acknowledgement=copy.acknowledgement;
     story.scene=copy.scene;
     story.basis=W.questions.filter(q=>q.dim===copy.focus).sort((a,b)=>Math.abs(person.answers[b.id]-other.answers[b.id])-Math.abs(person.answers[a.id]-other.answers[a.id])||a.id-b.id).slice(0,1).flatMap(q=>[person,other].map(p=>{const actual=W.questionFor(q,p.role);return {name:p.name,number:q.surveyNumber,text:A.optionsFor(actual).find(o=>o.id===p.answers[q.id]).text};}));
     story.analysisNotes=story.paragraphs;
@@ -142,6 +145,12 @@
     story.method=`업무·생활 코드 ${n}명분에서 항목별 선택 수를 집계했어요. 이름이나 개인 성향 코드와 연결하지 않았어요.${commentCount?` 선택 서술 의견이 ${commentCount}건 있어요. 아래 원문도 함께 읽고, 숫자만으로 이유를 단정하지 말아주세요.`:' 서술 의견의 이유를 자동으로 추측하거나 실제 발언처럼 만들어 쓰지 않았어요.'} 질문에 판단 보류가 있으면 별도로 표시했어요.`;
     return story;
   }
+  function artHtml(art,esc){
+    const portrait=(side,name)=>`<figure class="state-portrait"><div class="portrait-window crop-${side}"><img src="${esc(art.src)}" alt="${esc(name+': '+(art.sides?.[side]||art.alt))}" loading="lazy" decoding="async"></div><figcaption>${esc(name)}</figcaption></figure>`;
+    if(art.portraits)return `<div class="state-pair-portraits">${art.portraits.map(p=>portrait(p.side,p.name+'님')).join('')}</div>`;
+    if(art.crop===0||art.crop===1)return portrait(art.crop,art.caption);
+    return `<figure class="result-editorial-art"><img src="${esc(art.src)}" alt="${esc(art.alt)}" loading="lazy" decoding="async"><figcaption>${esc(art.caption||'')}</figcaption></figure>`;
+  }
   function html(story,esc,label='결과를 문장으로 읽으면'){
     if(!story)return '';
     const character=story.character;
@@ -149,7 +158,7 @@
       const body=`<p>${esc(section.body)}</p>${section.table?`<div class="reason-table-wrap"><table class="reason-table"><caption>${esc(section.table.caption)}</caption><thead><tr>${section.table.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${section.table.rows.map(row=>`<tr>${row.map((v,i)=>i?`<td>${esc(String(v))}</td>`:`<th scope="row">${esc(String(v))}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}${section.evidence?.length?`<details class="answer-evidence"><summary>이 해설이 나온 실제 답변</summary><div class="reason-evidence">${section.evidence.map(e=>`<div class="reason-source"><span>${esc(e.label)}</span><p class="reason-question">${esc(e.question)}</p>${e.detail?`<p>${esc(e.detail)}</p>`:''}${(e.answers||[]).map(a=>`<p class="reason-answer"><b>${esc(a.name)}</b><br>“${esc(a.text)}”</p>`).join('')}</div>`).join('')}</div></details>`:''}${section.prompt?`<div class="reason-prompt"><span>둘이 써볼 한 줄 약속</span><p>${esc(section.prompt)}</p></div>`:''}${section.note?`<p class="micro">${esc(section.note)}</p>`:''}`;
       return section.collapsed?`<details class="story-chapter story-chapter-wide calculation-detail"><summary>${esc(section.heading)} · 계산표 펼치기</summary>${body}</details>`:`<article class="story-chapter ${section.wide?'story-chapter-wide':''}"><h3>${esc(section.heading)}</h3>${body}</article>`;
     };
-    return `<section class="result-story ${character?'character-story':''}" aria-label="${esc(label)}"><p class="story-label">${esc(label)}</p>${character?`<div class="character-cover ${story.illustration?'with-editorial-art':'copy-cover'}">${story.illustration?`<figure class="result-editorial-art"><img src="${esc(story.illustration.src)}" alt="${esc(story.illustration.alt)}" loading="lazy"></figure>`:''}<div class="character-heading"><div class="character-tags">${[...new Set(character.tags)].map(tag=>`<span>${esc(tag)}</span>`).join('')}</div><h2>${esc(story.title)}</h2><p class="character-quote">“${esc(character.quote)}”</p></div></div>`:`<h2>${esc(story.title)}</h2>`}<div class="story-paragraphs">${(story.intro||story.paragraphs).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${story.basis?`<section class="result-basis"><p>이 장면이 나온 실제 선택</p>${story.basis.map(answer=>`<blockquote><b>${esc(answer.name)} · ${answer.number}번</b><span>“${esc(answer.text)}”</span></blockquote>`).join('')}</section>`:''}${story.scene?`<section class="work-preview"><p class="story-label">응답으로 그려본 협업 예고편 · 가상 대화</p><h3>${esc(story.scene.title)}</h3><div class="preview-dialogue">${story.scene.lines.map(line=>`<div><b>${esc(line.name)}</b><p>${esc(line.text)}</p></div>`).join('')}</div></section>`:''}${story.sections?`<div class="story-chapters">${story.sections.map(chapter).join('')}</div>`:''}${story.analysisNotes?`<details class="result-calculation"><summary>선정 이유와 응답 수치 더 보기</summary>${story.analysisNotes.map(note=>`<p>${esc(note)}</p>`).join('')}</details>`:''}${story.method?`<p class="story-method">${esc(story.method)}</p>`:''}</section>`;
+    return `<section class="result-story ${character?'character-story':''}" aria-label="${esc(label)}"><p class="story-label">${esc(label)}</p>${character?`<div class="character-cover ${story.illustration?'with-editorial-art':'copy-cover'}">${story.illustration?artHtml(story.illustration,esc):''}<div class="character-heading"><div class="character-tags">${[...new Set(character.tags)].map(tag=>`<span>${esc(tag)}</span>`).join('')}</div><h2>${esc(story.title)}</h2><p class="character-quote">“${esc(character.quote)}”</p></div></div>`:`<h2>${esc(story.title)}</h2>`}<div class="story-paragraphs">${(story.intro||story.paragraphs).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${story.acknowledgement?`<aside class="result-care"><span>이 선택 뒤에는</span><p>${esc(story.acknowledgement)}</p></aside>`:''}${story.basis?`<section class="result-basis"><p>이 장면이 나온 실제 선택</p>${story.basis.map(answer=>`<blockquote><b>${esc(answer.name)} · ${answer.number}번</b><span>“${esc(answer.text)}”</span></blockquote>`).join('')}</section>`:''}${story.scene?`<section class="work-preview"><p class="story-label">응답으로 그려본 협업 예고편 · 가상 대화</p><h3>${esc(story.scene.title)}</h3><div class="preview-dialogue">${story.scene.lines.map(line=>`<div><b>${esc(line.name)}</b><p>${esc(line.text)}</p></div>`).join('')}</div></section>`:''}${story.sections?`<div class="story-chapters">${story.sections.map(chapter).join('')}</div>`:''}${story.analysisNotes?`<details class="result-calculation"><summary>선정 이유와 응답 수치 더 보기</summary>${story.analysisNotes.map(note=>`<p>${esc(note)}</p>`).join('')}</details>`:''}${story.method?`<p class="story-method">${esc(story.method)}</p>`:''}</section>`;
   }
   const api={personal,mate,teaser,team,html};root.ResultStories=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
