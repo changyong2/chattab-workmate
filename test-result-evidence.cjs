@@ -9,7 +9,7 @@ assert(personal.method.includes('같은 강도'));
 for(const d of dims){assert.equal(d.evidence.length,3);for(const e of d.evidence)assert.equal(e.option.id,p.answers[e.q.id]);}
 for(const e of personal.sections[0].evidence){assert(W.questions.some(q=>e.label.includes(` ${q.surveyNumber}번`)&&q.text===e.question&&A.optionsFor(q).some(o=>o.text===e.answers[0].text&&o.id===p.answers[q.id])));}
 for(const other of [p,b,...W.demoPeople()]){const m=W.match(p,other);assert.equal(Math.round(100*(1-m.totalDiff/24)),m.score);}
-const tied=S.mate(p,b,W,A,P,{people:[p,b,c]});assert(tied.paragraphs.some(x=>x.includes('모두 함께 표시')));
+const tied=S.mate(p,b,W,A,P,{people:[p,b,c]});assert(tied.analysisNotes.some(x=>x.includes('모두 함께 표시')));
 for(const section of tied.sections)for(const e of section.evidence||[])for(const answer of e.answers){assert.equal(typeof answer.text,'string');assert(answer.text.length>0);}
 const fit=W.teamCompatibility(p,[p,b]);assert.equal(fit.others,1);assert.equal(fit.meanGap,3);assert.equal(fit.score,0);assert(P.teamHtml(p,[p,b],W,String).includes('나를 제외한 1명'));
 const base={n:10,satisfaction:{work:Array(10).fill(6),life:Array(10).fill(6)},life:[{name:'팀 점심',counts:[0,0,0,10]}],work:[['기준 정하기',2]],priorityNames:['기준 정하기'],temperature:X.temperature([0,0,0,0,0,4,4,4,4,4])};

@@ -5,7 +5,7 @@ const p={name:'가람',role:'pm',scale:9,funAnswers:[0,1,0,1,0,1],socialAnswers:
 assert(S.personal(p.name,P.analyze(p,W,A)).title.includes('맥락 없으면'));
 const varied={...p,answers:W.questions.map(q=>[1,2,4][Math.floor(q.id/8)])};
 assert(S.personal(p.name,P.analyze(varied,W,A)).title.includes('상황을 보며'));
-assert(S.mate(p,{...p,name:'나래'},W,A,P).paragraphs[0].includes('응답 유사도는 100%'));
+assert(S.mate(p,{...p,name:'나래'},W,A,P).analysisNotes[0].includes('응답 유사도는 100%'));
 assert(S.mate(p,{...p,name:'나래',answers:Array(24).fill(4)},W,A,P).sections.some(s=>s.heading.includes('맞춰볼 지점')));
 assert.equal(S.team({n:0}),null);
 const data={n:4,satisfaction:{work:[6,6,6,6],life:[3,3,3,3]},life:[{name:'팀 점심',counts:[0,0,0,4]}],work:[['잘 모르겠어요',4],['급건 기준',0]],priorityNames:['급건 기준']};

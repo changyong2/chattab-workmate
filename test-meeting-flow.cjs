@@ -18,7 +18,7 @@ function browserContext(mode,hash,storage,search=''){
   const elements=new Map(),app={innerHTML:''},create=()=>({textContent:'',style:{},classList:{toggle(){},add(){},remove(){}},setAttribute(){},remove(){},addEventListener(){}});
   const context={TextEncoder,TextDecoder,Uint8Array,Uint32Array,btoa,atob,URLSearchParams,URL,Blob,crypto:require('node:crypto').webcrypto,console,setTimeout(){return 0;},clearTimeout(){},navigator:{clipboard:{writeText(){return Promise.resolve();}}},location:{hash,search,replace(url){context.redirect=url;}},localStorage:{getItem(k){return storage[k]??null;},setItem(k,v){storage[k]=v;},removeItem(k){delete storage[k];}},document:{body:{dataset:{mode,...(mode==='host'?{page:'mate'}:{})}},documentElement:{classList:{toggle(){}}},querySelector(s){if(s==='#app')return app;if(s==='.reveal-stage')return null;if(!elements.has(s))elements.set(s,create());return elements.get(s);},querySelectorAll(){return[];}}};
   context.window=context;context.addEventListener=()=>{};context.scrollTo=()=>{};context.matchMedia=()=>({matches:true});vm.createContext(context);
-  for(const file of ['survey-data','answers','model','roles','work-life-model','mixed-survey','work-life-host','insights','dashboard','result-stories','personal-profile','exports','app'])vm.runInContext(fs.readFileSync('dist/'+file+'.js','utf8'),context,{filename:file+'.js'});
+  for(const file of ['survey-data','answers','model','roles','work-life-model','mixed-survey','work-life-host','insights','dashboard','result-flair','result-stories','personal-profile','exports','app'])vm.runInContext(fs.readFileSync('dist/'+file+'.js','utf8'),context,{filename:file+'.js'});
   return {context,app,elements};
 }
 const complete=browserContext('', '#complete',{'wm-participant-v9':JSON.stringify(p)});
@@ -32,7 +32,7 @@ vm.runInContext('showMatch(host.people[0])',mate.context);
 assert(mate.app.innerHTML.includes('업무 응답 유사도'));assert(mate.app.innerHTML.includes('다섯 질문 중'));
 vm.runInContext("showMatch(host.people[0],W.recommendations(host.people[0],host.people).leastCompatible[0].person.name,'friction')",mate.context);
 assert(mate.app.innerHTML.includes('가장 안 맞는 메이트'));
-assert(mate.app.innerHTML.includes('업무 리듬 조율이 가장 필요한'));
+assert(mate.app.innerHTML.includes('협업 예고편'));
 assert(mate.app.innerHTML.includes('먼저 맞춰볼 것'));
 assert(mate.app.innerHTML.includes('÷ 18'));
 assert(mate.app.innerHTML.includes('data-mate-kind="friction"'));
