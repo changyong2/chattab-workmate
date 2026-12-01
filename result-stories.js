@@ -15,19 +15,6 @@
     const say=d=>phrases[d.dim][d.direction==='left'?2:3];
     return {title:`${name}님, 당신은 ‘${phrases[top.dim][top.direction==='left'?0:1]}’!`,paragraphs:[clear.slice(0,2).map(say).join(' '),`함께 일할 때는 ‘${top.name}’에 대한 기대를 먼저 나눠보세요. 내가 편한 방식과 동료가 기대하는 방식을 미리 맞춰볼 수 있어요.`]};
   }
-  function mateBase(person,mate,W,A,profile){
-    const a=profile.analyze(person,W,A),b=profile.analyze(mate,W,A),chemistry=W.match(person,mate);
-    const common=a.slice(0,6).filter((d,i)=>d.direction!=='mixed'&&d.direction===b[i].direction&&Math.max(d.leftCount,d.rightCount)>=2&&Math.max(b[i].leftCount,b[i].rightCount)>=2&&Math.abs(d.mean-b[i].mean)<=.5).sort((x,y)=>Math.abs(x.mean-b[x.dim].mean)-Math.abs(y.mean-b[y.dim].mean)||x.dim-y.dim)[0];
-    const gap=a.slice(0,6).map((d,i)=>({a:d,b:b[i],gap:Math.abs(d.mean-b[i].mean)})).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim)[0];
-    const paragraphs=[];
-    if(common)paragraphs.push(`두 분은 ‘${common.name}’에서 ‘${common.label}’ 쪽 행동을 함께 더 골랐어요. 일을 시작하기 전부터 맞춰볼 수 있는 공통점이에요.`);
-    else paragraphs.push('두 분의 응답에서 한 방향으로 뚜렷하게 모인 공통 리듬은 찾기 어려웠어요. 아래 실제 선택을 비교하며 각자 떠올린 업무 장면부터 나눠보면 좋아요.');
-    if(gap.gap>=1)paragraphs.push(`가장 먼저 맞춰볼 것은 ‘${gap.a.name}’예요. ${person.name}님은 ‘${gap.a.label}’, ${mate.name}님은 ‘${gap.b.label}’로 나타났어요. 다음 과제에서는 이 부분을 어떻게 맞출지 먼저 정해보세요.`);
-    else paragraphs.push('여섯 가지 협업 리듬에서 두 분의 응답 차이는 모두 1점 미만이에요. 같은 선택에도 이유는 다를 수 있으니, 최근 실제 사례 하나씩을 이야기해보세요.');
-    const role=a.slice(6).find(d=>d.direction!=='mixed'&&b[d.dim].direction!=='mixed'&&d.direction!==b[d.dim].direction);
-    if(role)paragraphs.push(`‘${role.name}’에서는 ‘${role.label}’와 ‘${b[role.dim].label}’로 방향이 달랐어요. 서로 맡고 싶은 구간을 나눠볼 단서가 될 수 있어요.`);
-    paragraphs.push(`밸런스 게임은 네 개 중 ${chemistry.funSame}개가 같아요. ${chemistry.funSame>=3?'회의가 끝나도 할 얘기가 남을 취향 동맹!':'다른 선택의 이유를 듣는 것부터 이미 팀미팅 안건이에요.'} 이 보너스 취향은 궁합률에 더하지 않았어요.`);return {title:chemistry.score>=85?'눈빛으로 다음 액션까지 통할 것 같은 업무 듀오!':chemistry.score>=65?'닮은 리듬에 다른 한 스푼, 합 맞춰볼 맛 나는 듀오!':'자동 찰떡은 아니지만, 서로 번역기를 맞춰볼 듀오!',paragraphs};
-  }
   function teamBase({n,satisfaction,life,work,priorityNames,temperature}){
     if(!n)return null;
     const paragraphs=[];
@@ -83,27 +70,18 @@
     return story;
   }
   function mate(person,other,W,A,profile,{people=[]}={}){
-    const story=mateBase(person,other,W,A,profile),m=W.match(person,other),a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
-    const same=W.questions.filter(q=>person.answers[q.id]===other.answers[q.id]),sameRhythm=same.filter(q=>q.dim<6);
-    const gaps=a.slice(0,6).map((d,i)=>({a:d,b:b[i],gap:Math.abs(d.mean-b[i].mean)})).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim);
-    const closest=[...gaps].sort((x,y)=>x.gap-y.gap||x.a.dim-y.a.dim)[0],largest=gaps[0];
-    const comparison=q=>source(q,[{name:person.name,text:A.optionsFor(q).find(o=>o.id===person.answers[q.id]).text},{name:other.name,text:A.optionsFor(q).find(o=>o.id===other.answers[q.id]).text}]);
-    const ranks=people.length?W.ranking(person,people):[],leaders=ranks.filter(r=>r.score===ranks[0]?.score);
-    const rankText=ranks.length?(leaders.length>1?`다른 참가자 ${ranks.length}명과 비교했고, 최고 점수 ${m.score}%인 동료가 ${leaders.length}명이에요. ${leaders.map(r=>r.person.name).join(' · ')}님은 공동 최고이며, 한 명의 독점 정답을 뜻하지 않아요.`:`다른 참가자 ${ranks.length}명과 비교한 응답 궁합 중 ${other.name}님이 가장 높았어요.${ranks[1]?` 다음 점수와는 ${m.score-ranks[1].score}%p 차이예요.`:''}`):'선택한 두 사람의 응답을 같은 기준으로 비교했어요.';
-    story.sections=[
-      {heading:`궁합률 ${m.score}%는 이렇게 나왔어요`,wide:true,body:rankText,
-        table:{caption:'반올림 전 점수와 가중치',columns:['비교 항목','응답 비교값','반영 비중','궁합률에 더한 점수'],rows:[['협업 리듬 6개 관점',fixed(m.rawShared)+'%', '85%',fixed(m.sharedContribution)+'점'],['협업 기여 방식 2개 관점',fixed(m.rawBalance)+'%', '15%',fixed(m.balanceContribution)+'점']]},
-        evidence:W.questions.filter(q=>q.dim===6).slice(0,1).map(comparison),
-        note:`반올림 전 합계 ${fixed(m.rawScore)}점을 정수로 반올림해 ${m.score}%로 표시했어요. 리듬은 비슷할수록, 기여 방식은 다를수록 점수를 주는 워크숍용 가정이에요. 후자는 실제 분담이 잘된다는 보장이 아니며, 밸런스 게임은 0% 반영이에요.`},
-      {heading:'말을 줄여도 통할 수 있는 부분',body:`24개 업무 상황 중 ${same.length}개에서 같은 행동을 골랐어요. 이 중 협업 리듬에 해당하는 18개 상황에서는 ${sameRhythm.length}개가 같아요. 가장 가까운 관점은 ‘${closest.a.name}’이고 평균 차이는 ${fixed(closest.gap)}점이에요.${same.length===0?' 같은 행동이 없어도 관점 평균이 가까워 점수가 비슷하게 나올 수 있어요.':` 아래 답변이 “닮았다”는 설명의 실제 근거예요.`}`,
-        evidence:(sameRhythm.length?sameRhythm:same.length?same:W.questions.filter(q=>q.dim===closest.a.dim)).slice(0,2).map(comparison)},
-      {heading:largest.gap>=1?'같은 팀이 되면 먼저 맞춰볼 지점':'평균이 가까워도 이유까지 같지는 않아요',
-        body:`차이가 가장 큰 리듬은 ‘${largest.a.name}’예요. ${person.name}님은 ‘${largest.a.label}’, ${other.name}님은 ‘${largest.b.label}’이며 평균 차이는 ${fixed(largest.gap)}점이에요. ${largest.gap>=1?agreements[largest.a.dim][1]:'여섯 리듬 모두 차이가 1점 미만이지만, 아래에서 고른 행동과 그 이유를 따로 확인해보면 좋아요.'}`,
-        evidence:W.questions.filter(q=>q.dim===largest.a.dim).sort((q,r)=>Number(person.answers[r.id]!==other.answers[r.id])-Number(person.answers[q.id]!==other.answers[q.id])||q.id-r.id).slice(0,2).map(comparison),prompt:agreements[largest.a.dim][2]},
-      {heading:'업무 궁합 옆에 붙인 취향 보너스',body:`밸런스 게임은 네 개 중 ${m.funSame}개가 같아요. ${m.funSame>=3?'업무 밖에서도 대화를 이어갈 취향 동맹일지도요.':'다른 답을 고른 이유부터 들어보면 좋은 팀미팅 안건이 생겨요.'} 아래 선택은 업무 능력이나 궁합률의 근거로 쓰지 않았어요.`,
-        evidence:[W.funQuestions.find(q=>person.funAnswers[q.id]!==other.funAnswers[q.id])||W.funQuestions[3]].map(q=>source(q,[{name:person.name,text:q.options[person.funAnswers[q.id]]},{name:other.name,text:q.options[other.funAnswers[q.id]]}]))}
-    ];
-    return story;
+    const m=W.match(person,other),a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
+    const gaps=a.map((d,i)=>({a:d,b:b[i],gap:m.gaps[i]})).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim),largest=gaps[0];
+    const same=W.questions.filter(q=>person.answers[q.id]===other.answers[q.id]);
+    const comparison=q=>({label:`설문 ${q.surveyNumber}번 · 같은 축의 직군별 질문`,question:W.dimensions[q.dim].name,answers:[person,other].map(p=>{const actual=W.questionFor(q,p.role);return {name:p.name,text:actual.text+' → '+A.optionsFor(actual).find(o=>o.id===p.answers[q.id]).text};})});
+    const recommendations=W.recommendations(person,people),preference=W.socialQuestions.find(q=>q.id==='matePreference');
+    const ties=recommendations.recommended;
+    return {title:`${person.name}님과 ${other.name}님, 닮은 선택과 다른 관점을 함께 봐요.`,paragraphs:[`8개 축에서 평균 차이의 합은 ${fixed(m.totalDiff)}점이고, 가능한 최대 차이 24점과 비교한 응답 유사도는 ${m.score}%예요. 관계나 협업 성과를 예측하는 확률은 아니에요.`,`31번에서는 ‘${preference.options[person.socialAnswers.matePreference]}’를 골랐어요.${recommendations.preference===1?' 차이가 큰 후보를 다른 관점을 살펴볼 동료로 제안해요. 차이가 크다고 서로의 부족한 역량을 보완한다는 뜻은 아니에요.':recommendations.showBoth?' 선호를 한쪽으로 정하지 않아 유사형과 다른 관점 후보를 함께 보여줘요.':' 응답이 비슷한 후보부터 보여줘요.'}${ties.length>1?` 같은 비교값의 추천 후보가 ${ties.length}명이라 모두 함께 표시했어요.`:''}`],sections:[
+      {heading:'응답 유사도를 계산한 실제 값',wide:true,body:'각 축은 3문항의 선택값(1~4)의 평균이에요. 반올림 전 값으로 차이를 계산하며 8개 축을 같은 비중으로 비교해요.',table:{caption:'8개 축의 평균과 차이 · 범위 1~4',columns:['비교 축',person.name,other.name,'절대 차이'],rows:a.map((axis,i)=>[axis.name,fixed(axis.mean),fixed(b[i].mean),fixed(m.gaps[i])])},note:`100 × (1 − ${fixed(m.totalDiff)} ÷ 24) = ${fixed(m.rawScore)} → ${m.score}%. 직군별 문항의 측정 동등성을 검증한 척도는 아니에요.`},
+      {heading:'같은 방향으로 고른 행동',body:`24개 대응 상황 중 ${same.length}개에서 같은 번호의 행동을 골랐어요. 평균이 같아도 개별 상황의 답은 다를 수 있어요.`,evidence:(same.length?same:W.questions).slice(0,2).map(comparison)},
+      {heading:'함께 일하기 전에 맞춰볼 지점',body:`가장 차이가 큰 축 중 하나는 ‘${largest.a.name}’이고 ${fixed(largest.gap)}점 차이예요. ${person.name}님은 ‘${largest.a.label}’, ${other.name}님은 ‘${largest.b.label}’로 읽었어요.`,evidence:W.questions.filter(q=>q.dim===largest.a.dim).slice(0,1).map(comparison),prompt:agreements[largest.a.dim][2]},
+      {heading:'재미 선택으로 보는 텔레파시',body:`9·18·28·29·30번 다섯 질문 중 ${m.funSame}개가 같아 ${m.telepathyRate}% 일치해요. 업무 응답 유사도에는 더하지 않았어요. 27·32번은 재미 별명, 44번은 듣고 싶은 말로 따로 보여줘요.`,evidence:W.telepathyIds.slice(0,2).map(id=>{const q=W.funQuestions[id];return source(q,[person,other].map(p=>({name:p.name,text:q.options[p.funAnswers[id]]})));})}
+    ],method:'직군 자체, 재미 별명, 44번의 한마디, 팀 업무·생활 응답은 업무 점수에 반영하지 않아요. 추천은 서로를 독점 배정하는 방식이 아니며 동률 후보를 함께 표시해요.'};
   }
   function team(data){
     const story=teamBase(data);if(!story)return story;
@@ -119,31 +97,33 @@
       const polarized=temperature.count>0&&temperature.warm/temperature.count>=.25&&temperature.cold/temperature.count>=.25;
       story.sections.push({heading:polarized?'평균 온도 안에 서로 다른 체감이 있어요':'팀 온도에서 무엇을 읽었나요?',
         body:temperature.count?`${temperature.total}명 중 판단 보류 ${temperature.unknown}명을 빼고 ${temperature.count}명으로 계산했어요. 따뜻하거나 먼저 챙기는 분위기 ${temperature.warm}명(${pct(temperature.warm,temperature.count)}%), 조심스럽거나 필요한 말 위주인 분위기 ${temperature.cold}명(${pct(temperature.cold,temperature.count)}%), 실온 ${temperature.count-temperature.warm-temperature.cold}명이에요.${polarized?' 따뜻함과 조심스러움이 각각 25% 이상이므로 평균 온도만으로 팀 전체가 같다고 읽지 않았어요.':' 이 값은 업무 성과가 아니라 의견과 도움 요청을 꺼낼 때의 편안함이에요.'}`:'모든 응답이 판단 보류여서 0°C로 바꾸거나 차가운 팀이라고 설명하지 않았어요.',
-        evidence:[{label:'설문 9번',question:'내 의견을 말하거나 동료에게 도움을 부탁할 때의 분위기',detail:temperature.degrees===null?'계산할 응답 없음':`유효 ${temperature.count}명 · 평균 ${temperature.degrees}°C · 판단 보류 ${temperature.unknown}명`}],prompt:'“어떤 상황에서는 편하게 말했고, 어떤 상황에서는 말을 아꼈나요?”를 한 가지씩 나눠보세요.'});
+        evidence:[{label:'설문 34번',question:'내 의견을 말하거나 동료에게 도움을 부탁할 때의 분위기',detail:temperature.degrees===null?'계산할 응답 없음':`유효 ${temperature.count}명 · 평균 ${temperature.degrees}°C · 판단 보류 ${temperature.unknown}명`}],prompt:'“어떤 상황에서는 편하게 말했고, 어떤 상황에서는 말을 아꼈나요?”를 한 가지씩 나눠보세요.'});
     }
     const paired=satisfaction.work.filter((v,i)=>v<=5&&satisfaction.life[i]<=5).length;
     const lifeHigher=satisfaction.work.filter((v,i)=>v<=5&&satisfaction.life[i]<=5&&satisfaction.life[i]>v).length;
     story.sections.push({heading:'함께 지내는 편안함과 일의 편안함을 따로 읽어요',
       body:`편함 비율은 모두 전체 ${n}명을 분모로 했고, 중간이나 판단 보류를 불편함으로 합치지 않았어요.${paired?` 두 질문 모두 판단한 ${paired}명 중 ${lifeHigher}명은 업무 진행보다 함께 지내는 운영을 더 편하게 답했어요.`:''} 불편한 사람이 누구인지를 추정하기보다 회의·협의 과정과 생활 운영 중 어느 장면을 이야기할지 고르는 자료예요.`,
-      table:{caption:'편안함 질문의 전체 응답 분포',columns:['질문','편함','중간','불편함','판단 보류'],rows:[['설문 3번 · 업무 진행',...workFeel.map(v=>v+'명')],['설문 16번 · 함께 지내기',...lifeFeel.map(v=>v+'명')]]}});
+      table:{caption:'편안함 질문의 전체 응답 분포',columns:['질문','편함','중간','불편함','판단 보류'],rows:[['설문 33번 · 업무 진행',...workFeel.map(v=>v+'명')],['설문 38번 · 함께 지내기',...lifeFeel.map(v=>v+'명')]]}});
     const ruleTies=lead?work.filter(([name,count])=>priorityNames.includes(name)&&count===lead[1]):[];
     const keepSignal=signals.workKeep;
     const keepTop=keepSignal?keepSignal.question.options.map((name,i)=>({name,count:keepSignal.counts[i],i})).filter(x=>x.i<6&&x.count>0).sort((a,b)=>b.count-a.count||a.i-b.i)[0]:null;
     story.sections.push({heading:'새 규칙은 선호이고, 현재 팀의 잘못을 뜻하지 않아요',
       body:lead?`새 팀을 꾸린다면 ‘${lead[0]}’를 고른 사람이 ${lead[1]}명(${pct(lead[1],n)}%)이에요.${ruleTies.length>1?` 같은 수로 나온 규칙이 ${ruleTies.length}개라 공동 최다로 읽었어요.`:''}${lead[1]>n/2?' 전체의 과반이 고른 규칙이라 이번 팀에서도 적용할지 이야기할 만해요.':' 최다 선택이지만 과반은 아니므로 팀 전체가 동의한다고 보지는 않았어요.'}${keepTop?` 이미 도움이 됐던 습관에서는 ‘${keepTop.name}’를 ${keepTop.count}명이 골랐어요. 새 규칙을 더할 때 이런 습관을 함께 살려볼 수 있어요.`:''}`:'구체적인 규칙을 고른 응답이 없어요. 공통규칙을 두고 싶지 않은 선택과 판단 보류를 따로 확인해야 해요.',
-      evidence:[...(lead?[{label:'설문 13번 · 최대 3개 복수 선택',question:'새 팀에서 지켰으면 하는 공통규칙',detail:work.filter(([name,count])=>priorityNames.includes(name)&&count>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([name,count])=>`${name}: ${count}/${n}명(${pct(count,n)}%)`).join(' / ')}]:[]),...(keepTop?[{label:'설문 6번 · 복수 선택',question:keepSignal.question.text,detail:`${keepTop.name}: ${keepTop.count}/${n}명`}]:[])],prompt:'가장 표가 많은 규칙 하나를 골라 “어떤 상황에, 누가, 어떻게 확인할까?”까지 정해보세요.',note:'복수 선택 질문이므로 비율을 더하면 100%를 넘을 수 있어요.'});
+      evidence:[...(lead?[{label:'설문 37번 · 최대 3개 복수 선택',question:'새 팀에서 지켰으면 하는 공통규칙',detail:work.filter(([name,count])=>priorityNames.includes(name)&&count>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([name,count])=>`${name}: ${count}/${n}명(${pct(count,n)}%)`).join(' / ')}]:[]),...(keepTop?[{label:'설문 35번 · 복수 선택',question:keepSignal.question.text,detail:`${keepTop.name}: ${keepTop.count}/${n}명`}]:[])],prompt:'가장 표가 많은 규칙 하나를 골라 “어떤 상황에, 누가, 어떻게 확인할까?”까지 정해보세요.',note:'복수 선택 질문이므로 비율을 더하면 100%를 넘을 수 있어요.'});
+    if(signals.painPoints){const signal=signals.painPoints,ranked=signal.question.options.map((name,i)=>({name,count:signal.counts[i],i})).filter(x=>x.i<5&&x.count>0).sort((a,b)=>b.count-a.count),top=ranked[0],ties=top?ranked.filter(x=>x.count===top.count):[];
+      story.sections.push({heading:'최근 실제로 막힌 순간과 새 규칙 선호를 구분해요',body:top?`실제 경험을 물은 36번에서는 ‘${top.name}’가 ${top.count}명(${pct(top.count,n)}%)으로 ${ties.length>1?'공동 ':''}최다예요. 새 팀의 규칙을 물은 37번과는 다른 질문이에요. 과반 여부와 ‘막히는 점 없음’·‘경험 부족’ 응답도 아래 전체 분포에서 함께 확인하세요.`:'구체적인 막힘을 고른 응답이 없어요. 막힘이 없다는 답과 경험이 적어 판단하기 어렵다는 답을 구분해 읽어주세요.',evidence:[{label:'설문 36번 · 최대 3개 복수 선택',question:signal.question.text,detail:signal.question.options.map((name,i)=>`${name}: ${signal.counts[i]}명`).join(' / ')}],prompt:'실제로 막혔던 장면을 하나 정하고, 바꿀 규칙이 그 문제를 줄일지 이야기해보세요.'});}
     if(change&&keep&&change.counts[1]+change.counts[2]===0&&keep.counts[0]===0){
-      story.sections.push({heading:'아직 유지·변경의 방향을 고르기 어려워요',body:'생활 항목에 유지·조정·중단을 고른 응답이 없고 판단 보류만 있어요. 참여 경험이 있는지, 각 운영 방식을 알고 있는지부터 확인해야 하므로 특정 항목을 유지하거나 없애자고 정리하지 않았어요.',evidence:[{label:'설문 19번',question:'생활 항목별 유지·조정·중단·판단 보류',detail:`${life.length}개 항목 모두 판단 보류뿐이에요.`}],prompt:'팀에서 실제로 어떤 방식을 운영 중인지 먼저 설명하고 의견을 다시 들어보세요.'});
+      story.sections.push({heading:'아직 유지·변경의 방향을 고르기 어려워요',body:'생활 항목에 유지·조정·중단을 고른 응답이 없고 판단 보류만 있어요. 참여 경험이 있는지, 각 운영 방식을 알고 있는지부터 확인해야 하므로 특정 항목을 유지하거나 없애자고 정리하지 않았어요.',evidence:[{label:'설문 39번',question:'생활 항목별 유지·조정·중단·판단 보류',detail:`${life.length}개 항목 모두 판단 보류뿐이에요.`}],prompt:'팀에서 실제로 어떤 방식을 운영 중인지 먼저 설명하고 의견을 다시 들어보세요.'});
     }else if(change&&keep){
       const changeCount=change.counts[1]+change.counts[2],ties=life.filter(x=>x.counts[1]+x.counts[2]===changeCount).length;
       const split=[...life].filter(x=>x.counts[0]>0&&x.counts[1]+x.counts[2]>0).sort((a,b)=>Math.min(b.counts[0],b.counts[1]+b.counts[2])-Math.min(a.counts[0],a.counts[1]+a.counts[2]))[0];
       story.sections.push({heading:'운영 방식을 바꾸고 싶은 것과 없애고 싶은 것은 달라요',
         body:`${keep.counts[0]?`‘${keep.name}’는 유지가 ${keep.counts[0]}명(${pct(keep.counts[0],n)}%)으로 ${life.filter(x=>x.counts[0]===keep.counts[0]).length>1?'공동 ':''}최다예요.`:'생활 항목에서 유지로 고른 응답은 없어요.'} ${changeCount?`변경 의견은 ‘${change.name}’가 ${changeCount}명으로 ${ties>1?'공동 ':''}최다지만, 그 안은 조정 ${change.counts[1]}명과 중단 ${change.counts[2]}명으로 나뉘어요. ${change.counts[1]>change.counts[2]?'활동 자체보다 운영 방식을 바꾸려는 선택이 더 많으니 무엇이 불편했는지부터 확인해보세요.':change.counts[2]>change.counts[1]?'중단 의견이 조정보다 많지만, 유지·판단 보류까지 함께 보고 다음 결정을 정해야 해요.':'조정과 중단의 수가 같아 같은 변경 의견으로 뭉뚱그리기 어려워요.'}`:'조정·중단 의견은 없지만, 판단 보류를 유지에 찬성한 표로 바꾸지는 않았어요.'}${split?` ‘${split.name}’처럼 유지(${split.counts[0]}명)와 변경(${split.counts[1]+split.counts[2]}명)이 함께 있는 항목도 있어요.`:''}`,
-        table:{caption:'설문 19번 · 유지와 변경을 함께 보는 근거',columns:['생활 항목','유지','조정','중단','판단 보류'],rows:[change,...(keep.name!==change.name?[keep]:[]),...(split&&split.name!==change.name&&split.name!==keep.name?[split]:[])].map(x=>[x.name,...x.counts.map(v=>v+'명')])},prompt:'“그만하고 싶은가요, 아니면 어떤 부분만 바꾸면 괜찮을까요?”를 나눠 물어보세요.'});
+        table:{caption:'설문 39번 · 유지와 변경을 함께 보는 근거',columns:['생활 항목','유지','조정','중단','판단 보류'],rows:[change,...(keep.name!==change.name?[keep]:[]),...(split&&split.name!==change.name&&split.name!==keep.name?[split]:[])].map(x=>[x.name,...x.counts.map(v=>v+'명')])},prompt:'“그만하고 싶은가요, 아니면 어떤 부분만 바꾸면 괜찮을까요?”를 나눠 물어보세요.'});
     }
     const method=signals.changeMethod;
     if(method){const ranked=method.question.options.map((name,i)=>({name,count:method.counts[i],i})).filter(x=>x.i<4&&x.count>0).sort((a,b)=>b.count-a.count||a.i-b.i);const preferred=ranked[0];
-      if(preferred)story.sections.push({heading:'이번 팀미팅에서 바로 정해볼 작은 실험',body:`규칙을 바꾸는 과정에서는 ‘${preferred.name}’를 ${preferred.count}명(${pct(preferred.count,n)}%)이 골랐어요. 가장 많은 절차 선호 중 하나이지, 이미 합의가 끝났다는 뜻은 아니에요. 안건을 한꺼번에 늘리기보다 규칙이나 생활 운영 하나를 골라 시도하고 확인할 시점을 함께 정해보세요.`,evidence:[{label:'설문 33번',question:method.question.text,detail:ranked.slice(0,2).map(x=>`${x.name}: ${x.count}명`).join(' / ')}],prompt:'“무엇을 한 번 바꿔보고, 언제 다시 이야기할까?”를 회의가 끝나기 전에 한 줄로 남겨보세요.'});}
+      if(preferred)story.sections.push({heading:'이번 팀미팅에서 바로 정해볼 작은 실험',body:`규칙을 바꾸는 과정에서는 ‘${preferred.name}’를 ${preferred.count}명(${pct(preferred.count,n)}%)이 골랐어요. 가장 많은 절차 선호 중 하나이지, 이미 합의가 끝났다는 뜻은 아니에요. 안건을 한꺼번에 늘리기보다 규칙이나 생활 운영 하나를 골라 시도하고 확인할 시점을 함께 정해보세요.`,evidence:[{label:'설문 40번',question:method.question.text,detail:ranked.slice(0,2).map(x=>`${x.name}: ${x.count}명`).join(' / ')}],prompt:'“무엇을 한 번 바꿔보고, 언제 다시 이야기할까?”를 회의가 끝나기 전에 한 줄로 남겨보세요.'});}
     if(life.length&&life.every(x=>x.counts[0]+x.counts[1]+x.counts[2]===0))story.title='생활 룰은 아직 판단 보류, 익숙해질 시간부터 필요해요.';
     const commentCount=signals.commentCount||0;
     story.method=`업무·생활 코드 ${n}명분에서 항목별 선택 수를 집계했어요. 이름이나 개인 성향 코드와 연결하지 않았어요.${commentCount?` 선택 서술 의견이 ${commentCount}건 있어요. 아래 원문도 함께 읽고, 숫자만으로 이유를 단정하지 말아주세요.`:' 서술 의견의 이유를 자동으로 추측하거나 실제 발언처럼 만들어 쓰지 않았어요.'} 질문에 판단 보류가 있으면 별도로 표시했어요.`;
