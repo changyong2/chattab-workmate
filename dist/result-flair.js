@@ -162,11 +162,32 @@
     "scene": "동료의 과제를 도울 수 있게 됐을 때"
   }
 ];
+  const sceneArt=[
+    ['reference-vs-prototype','자료를 찾는 햄스터와 시제품을 만든 햄스터','자료를 살펴보는 쪽','작은 예시를 먼저 만드는 쪽'],
+    ['writing-vs-talking','긴 메시지를 쓰는 햄스터와 전화를 거는 햄스터','글로 정리하는 쪽','대화로 풀어가는 쪽'],
+    ['bundled-vs-instant','질문을 묶음으로 보내는 햄스터와 한 건씩 배달하는 햄스터','질문을 모아 보내는 쪽','짧게 바로 확인하는 쪽'],
+    ['full-plan-vs-next-step','전체 계획을 펼친 햄스터와 다음 발판을 놓는 햄스터','전체 길을 먼저 보는 쪽','다음 한 걸음부터 고르는 쪽'],
+    ['polished-vs-rough-draft','정교한 초안을 보여주는 햄스터와 거친 초안을 꺼낸 햄스터','다듬은 뒤 보여주는 쪽','만드는 중부터 보여주는 쪽'],
+    ['checking-vs-small-trial','변경 전 조건을 확인하는 햄스터와 작은 시험을 하는 햄스터','조건을 확인하는 쪽','작게 시험해보는 쪽'],
+    ['organizing-vs-expanding','의견을 모으는 햄스터와 새 아이디어를 보태는 햄스터','생각을 묶어보는 쪽','가능성을 보태는 쪽'],
+    ['finishing-vs-starting','모형을 마무리하는 햄스터와 첫 블록을 놓는 햄스터','마지막까지 다듬는 쪽','첫 안을 만들어보는 쪽']
+  ];
+  const care=[
+    ['맡은 일을 어디서부터 이어받는지 알고 시작하고 싶은 선택일 수 있어요. 시작 전에 살핀 맥락도 그 일을 하는 시간의 일부니까요.','작더라도 눈앞에 하나 꺼내두면 동료도 거기에 말을 보탤 수 있어요. 첫 예시를 만드는 선택에는 함께 생각할 출발점을 마련하는 면도 있어요.'],
+    ['그 자리에서 다 못 꺼낸 생각도 정리해 전하면 일에 남아요. 읽을 사람이 내 이유를 따라올 수 있게 준비하는 방식일 수 있겠어요.','아직 문장이 완벽하지 않아도 같이 답을 찾는 시간을 여는 선택이에요. 질문이 오갈 자리까지 포함해 생각하는 방식일 수 있겠어요.'],
+    ['붙잡고 있는 일의 흐름을 이어가면서 필요한 확인도 놓치고 싶지 않은 선택일 수 있어요. 조용한 시간에 모아둔 질문도 협업의 한 부분이에요.','작은 확인 한 번으로 서로 같은 방향인지 알고 싶은 선택일 수 있어요. 혼자 멀리 간 뒤 돌아오는 일을 줄이고 싶은 마음도 담길 수 있겠어요.'],
+    ['서로 무엇을 언제까지 하기로 했는지 눈앞에 두고 싶은 선택일 수 있어요. 다음 사람이 기다릴 시간을 미리 생각하는 방식으로도 쓸 수 있어요.','앞으로 새로 알게 될 것을 계획에 넣을 자리를 남겨둔 선택일 수 있어요. 오늘 얻은 정보를 다음 한 걸음에 쓰는 방식이에요.'],
+    ['보여주기 전에 혼자 고친 부분은 잘 드러나지 않죠. 그래도 받는 사람이 무엇을 봐야 할지 알 수 있게 준비하는 손길일 수 있어요.','답이 아직 정리되지 않았을 때도 같이 볼 자리를 여는 선택이에요. 동료가 방향에 영향을 줄 수 있는 시간이 일찍 생겨요.'],
+    ['내 한 번의 변경이 다른 사람의 일에 어디까지 닿는지 살피는 선택일 수 있어요. 확인하려고 잠깐 멈춘 시간에도 함께 일하는 사람이 들어 있어요.','작게 확인한 결과 하나를 가져오면 다음 대화가 구체적이 될 수 있어요. 시험 범위를 작게 잡아 다음 판단의 재료를 만드는 방식이에요.'],
+    ['길게 나눈 이야기가 다음 행동으로 남도록 모아두는 역할이에요. 흩어진 말에 제목을 붙이는 일도 다음 사람이 이어받는 데 도움이 될 수 있어요.','이미 나온 안 옆에 아직 안 본 가능성을 놓아두는 역할이에요. 모두가 지나치려던 질문 하나가 다음 안의 시작이 될 수도 있어요.'],
+    ['마지막의 작은 수정은 결과물을 쓰는 사람에게 닿아요. 첫 장만큼 눈에 띄지는 않아도 실제로 쓸 수 있는 상태까지 살피는 구간이에요.','첫 안이 생기면 동료들도 구체적으로 말을 얹을 수 있어요. 아무도 첫 줄을 못 쓰던 자리에 일단 한 줄을 놓는 역할이에요.']
+  ];
+  function illustrationFor(axis,side=null){const art=sceneArt[axis];return {key:art[0],src:`assets/${art[0]}.jpg`,alt:side===null?art[1]:art[side+2],crop:side,sides:art.slice(2),caption:side===null?'같은 일을 대하는 두 가지 방식':art[side+2]};}
   const index=d=>d.direction==='left'?0:d.direction==='right'?1:null;
   function axis(d){const side=index(d);return side===null?{quote:'이건 상황 따라 다를 것 같은데요.',read:'이 축에서는 세 상황의 답이 한쪽으로 모이지 않았어요. 늘 쓰는 모드 하나로 소개하기에는 다른 답도 같이 골랐거든요. 아래 실제 답을 보면, 어떤 상황에서는 기다리고 어떤 상황에서는 바로 움직였는지 차이를 볼 수 있어요.'}:{quote:cards[d.dim].quotes[side],read:cards[d.dim].reads[side]};}
   function personal(dims){const clear=dims.filter(d=>index(d)!==null).sort((a,b)=>b.strength-a.strength||a.dim-b.dim),top=clear[0];
-    if(!top)return {title:'한 가지 모드로는 소개가 안 되는 사람',axis:0,direction:'mixed',quote:'정해진 모드 하나보다, 오늘 상황부터 볼게요.',tags:['상황에 따라 모드 전환','한 가지 유형으론 부족해'],paragraphs:['세 상황의 선택이 한쪽에 모이지 않은 관점이 많아요. 같은 사람도 과제의 익숙함이나 함께 일하는 동료에 따라 편한 방식이 달라질 수 있죠. 이번에는 어느 장면에서 다른 선택을 했는지 나눠보면 이야깃거리가 더 많겠어요.']};
-    return {title:cards[top.dim].tags[index(top)],axis:top.dim,direction:top.direction,quote:cards[top.dim].quotes[index(top)],tags:clear.slice(0,3).map(d=>cards[d.dim].tags[index(d)]),paragraphs:clear.slice(0,2).map(d=>cards[d.dim].reads[index(d)])};
+    if(!top){const mixedAxis=[...dims].sort((a,b)=>{const spread=d=>Math.max(...d.evidence.map(e=>e.option.point))-Math.min(...d.evidence.map(e=>e.option.point));return spread(b)-spread(a)||a.dim-b.dim;})[0]?.dim??0;return {illustration:{...illustrationFor(mixedAxis),caption:'이 축에서도 상황에 따라 서로 다른 선택을 골랐어요.'},title:'한 가지 모드로는 소개가 안 되는 사람',axis:0,direction:'mixed',quote:'정해진 모드 하나보다, 오늘 상황부터 볼게요.',tags:['상황에 따라 모드 전환','한 가지 유형으론 부족해'],paragraphs:['세 상황의 선택이 한쪽에 모이지 않은 관점이 많아요. 같은 사람도 과제의 익숙함이나 함께 일하는 동료에 따라 편한 방식이 달라질 수 있죠. 이번에는 어느 장면에서 다른 선택을 했는지 나눠보면 이야깃거리가 더 많겠어요.']};}
+    return {illustration:illustrationFor(top.dim,index(top)),acknowledgement:care[top.dim][index(top)],title:cards[top.dim].tags[index(top)],axis:top.dim,direction:top.direction,quote:cards[top.dim].quotes[index(top)],tags:clear.slice(0,3).map(d=>cards[d.dim].tags[index(d)]),paragraphs:clear.slice(0,2).map(d=>cards[d.dim].reads[index(d)])};
   }
   function pair(p,o,W,A,P,mode='recommended'){
     const a=P.analyze(p,W,A),b=P.analyze(o,W,A),m=W.match(p,o),friction=mode==='friction';
@@ -192,8 +213,18 @@
     if(friction)paragraphs=[opposite?contrasts[i]:`${p.name}님과 ${o.name}님의 ‘${focus.a.name}’ 응답에는 차이가 있어요. 서로 정반대라고 부를 정도로 양쪽에 모인 답은 아니지만, 어느 상황에서 무엇을 골랐는지 보면 타이밍 차이를 짚어볼 수 있어요.`,common[0]?`그래도 만나는 지점은 있어요. ‘${common[0].a.name}’에서는 두 분 모두 ‘${common[0].a.label}’ 쪽을 더 골랐어요. 이 공통점에서 시작해 차이가 큰 지점의 약속을 하나씩 정해보세요.`:'뚜렷한 공통 방향은 아직 찾기 어려워요. 첫 과제부터 모든 방식을 맞추려 하기보다, 무엇부터 같이 확인할지 한 가지만 정해보세요.'];
     if(mode==='telepathy'){title=m.funSame===5?'업무 밖 주파수는 이미 같은 채널':m.funSame>=3?'취향 채널이 자주 겹치는 동맹':'다른 취향도 토크 소재가 되는 조합';paragraphs=[`다섯 재미 질문 중 ${m.funSame}개가 같았어요. ${m.funSame?'같은 답을 고른 이유까지 같을지 물어보면 답 한 칸보다 이야기가 길어질 거예요.':'같은 답은 없지만, 서로 왜 그 선택을 했는지 묻는 것만으로도 대화 소재 다섯 개는 확보했어요.'}`,sameFact];}
     const replies=[['좋아요. 참고 링크는 제가 한곳에 모아둘게요.','좋아요. 첫 실험 끝나면 바로 같이 봐요.'],['읽고 생각할 시간까지 세트로 주세요!','좋아요. 이야기하다 나온 결론은 제가 적을게요.'],['집중 모드 켜고, 점검 시간에 만나요.','저도 궁금했어요. 지금 이 부분만 맞춰요.'],['그 일정표, 제 캘린더에도 넣을게요.','좋아요. 오늘 할 한 걸음만 같이 정해요.'],['첫 공개 날짜는 미리 잡아둘까요?','초안 환영이에요. 아직 지워도 되는 선이죠?'],['확인할 항목에 제 체크도 하나 얹을게요.','시험 범위랑 되돌릴 버튼만 같이 정해요.'],['좋아요. 저는 그 묶음에 이름부터 붙일게요.','저도 다른 안 하나 있어요. 일단 펼쳐봐요.'],['마지막 빈칸, 제가 체크할게요.','그 첫 안 옆에 제 실험도 붙여볼게요.']];
-    return {title,illustration:i===0&&opposite&&mode!=='telepathy'?{src:'assets/reference-vs-prototype.png',alt:'자료 더미를 살피는 햄스터와 이미 종이 로켓을 만든 햄스터의 직장 상황 만화'}:null,axis:i,direction:focus.a.direction,quote:friction?'둘 다 일을 하긴 하는데, 서로 왜 저러는지 잠깐 궁금해질 조합.':'일하다 옆을 보면, 익숙한 장면이 하나 더.',tags:[friction?'업무 리듬 조율 중':mode==='telepathy'?'취향으로 이어진 사이':mode==='different'?'다른 관점 교환소':'함께 일하는 장면',ia===null?'상황에 따라 선택':c.tags[ia],ib===null?'상황에 따라 선택':c.tags[ib]],paragraphs,scene:{title:c.scene,lines:[{name:p.name,text:quoteFor(focus.a)},{name:o.name,text:ia!==null&&ia===ib?replies[i][ib]:quoteFor(focus.b)}]},focus:i,common:common[0]?.a.dim??null,different:differences[0]?.a.dim??null};
+    const art=mode==='telepathy'?{key:'solo-vs-cafe',src:'assets/solo-vs-cafe.jpg',alt:'혼자 조용히 쉬는 햄스터와 카페에서 대화하는 햄스터',sides:['혼자 조용히 충전하기','동료와 카페에서 수다 떨기'],caption:'30번 · 쉬는 시간의 취향'}:illustrationFor(i);
+    if(art&&opposite)art.caption=`왼쪽: ${ia===0?p.name:o.name}님 · 오른쪽: ${ia===1?p.name:o.name}님`;
+    if(art&&ia!==null&&ia===ib)art.portraits=[{side:ia,name:p.name},{side:ib,name:o.name}];
+    if(art&&!opposite&&(ia===null||ib===null))art.caption='한쪽에 고정되지 않은 응답도 있어 두 방식을 함께 봐요.';
+    if(mode==='telepathy'){
+      const left=p.funAnswers[2],right=o.funAnswers[2];
+      delete art.portraits;
+      if(left===right)art.portraits=[{side:left,name:p.name},{side:right,name:o.name}];
+      art.caption=left===right?`30번 · 두 분 모두 ${art.sides[left]}`:`30번 · 왼쪽: ${left===0?p.name:o.name}님 · 오른쪽: ${left===1?p.name:o.name}님`;
+    }
+    return {title,illustration:art,acknowledgement:mode==='telepathy'?null:ia===null?null:care[i][ia],axis:i,direction:focus.a.direction,quote:friction?'둘 다 일을 하긴 하는데, 서로 왜 저러는지 잠깐 궁금해질 조합.':'일하다 옆을 보면, 익숙한 장면이 하나 더.',tags:[friction?'업무 리듬 조율 중':mode==='telepathy'?'취향으로 이어진 사이':mode==='different'?'다른 관점 교환소':'함께 일하는 장면',ia===null?'상황에 따라 선택':c.tags[ia],ib===null?'상황에 따라 선택':c.tags[ib]],paragraphs,scene:mode==='telepathy'?{title:'자유 시간 한 시간이 생겼을 때',lines:[{name:p.name,text:p.funAnswers[2]===0?'저는 조용히 충전하고 올게요.':'저는 카페 갈 사람부터 찾아볼게요.'},{name:o.name,text:o.funAnswers[2]===0?'저도 제 방식으로 쉬고 다시 만나요.':'저는 커피 마시며 얘기하다 올게요.'}]}:{title:c.scene,lines:[{name:p.name,text:quoteFor(focus.a)},{name:o.name,text:ia!==null&&ia===ib?replies[i][ib]:quoteFor(focus.b)}]},focus:i,common:common[0]?.a.dim??null,different:differences[0]?.a.dim??null};
   }
   function mascot(){return '';}
-  const api={personal,pair,mascot,axis};root.ResultFlair=api;if(typeof module!=='undefined')module.exports=api;
+  const api={personal,pair,mascot,axis,illustrationFor};root.ResultFlair=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
