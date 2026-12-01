@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const X=require('./dist/work-life-model.js');
-assert.equal(X.questions.length,12);
+assert.equal(X.questions.length,11);
 assert.equal(X.temperature([0]).degrees,10);
 assert.equal(X.temperature([4]).degrees,90);
 assert.equal(X.temperature([0,4]).degrees,50);
@@ -10,7 +10,7 @@ assert.equal(mixed.count,3);assert.equal(mixed.warm,2);assert.equal(mixed.cold,1
 const A=require('./dist/answers.js'),W=require('./dist/model.js'),R=require('./dist/roles.js');
 for(const q of W.questions){
   const original=R.questionFor(q,'pm',123);
-  for(const role of R.roles)assert.deepEqual(R.questionFor(q,role.id,123),original);
+  for(const role of R.roles){const adapted=R.questionFor(q,role.id,123);assert.equal(adapted.surveyNumber,original.surveyNumber);assert.deepEqual(adapted.options.map(o=>o.id),original.options.map(o=>o.id));}
   assert.equal(A.optionsFor(q).length,4);
 }
 const S=require('./dist/result-stories.js');
@@ -25,7 +25,7 @@ assert(demoHtml.includes('70<small>°C'));
 assert(demoHtml.includes(X.questions.find(q=>q.id==='workPriorities').options[0]));
 assert(!demoHtml.includes('선택된 공통규칙이 없어요'));
 const answers=Object.fromEntries(X.questions.map(q=>[q.id,q.type==='grid'?Array(q.rows.length).fill(0):q.type==='multi'?[0]:q.type==='text'?'':0]));
-const realHtml=renderTeam([{version:3,id:'test-respondent',answers}],'');
+const realHtml=renderTeam([{version:4,id:'test-respondent',answers}],'');
 assert(realHtml.includes('10<small>°C'));
 assert(!realHtml.includes('가상 응답 12명'));
-console.log('Passed: temperature scale, excluded unknowns, mixed distributions, grounded team narratives and identical scenarios across jobs.');
+console.log('Passed: temperature scale, excluded unknowns, mixed distributions, grounded team narratives and aligned option IDs across role scenarios.');

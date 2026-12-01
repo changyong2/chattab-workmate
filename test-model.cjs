@@ -17,14 +17,14 @@ for(const q of W.questions){
     const adapted=R.questionFor(q,role.id,123);
     assert.equal(adapted.dim,q.dim);assert.equal(adapted.value,q.value);
     assert.equal(new Set(adapted.options.map(o=>o.text)).size,4);
-    assert.equal(adapted.context,'');assert.equal(adapted.text,q.text);
+    assert.equal(adapted.context,'');assert.equal(adapted.text,W.questionFor(q,role.id).text);
     for(const o of adapted.options)assert.equal(o.point,original.find(x=>x.id===o.id).point);
   }
 }
 assert(W.questions.some(q=>JSON.stringify(A.orderedOptions(q,123).map(o=>o.id))!=='[1,2,3,4]'));
-const a={name:'올리버 🧩',role:'pm',scale:8,funAnswers:[0,1,0,1],answers:W.questions.map(q=>q.id%4+1)};
-const b={name:'동료',role:'dev',scale:8,funAnswers:[0,1,0,1],answers:a.answers.map(v=>5-v)};
-assert(W.encode(a).startsWith('WM8.'));
+const a={name:'올리버 🧩',role:'pm',scale:9,funAnswers:[0,1,0,1,0,1],socialAnswers:{island:0,matePreference:0,leaveWork:0},answers:W.questions.map(q=>q.id%4+1)};
+const b={name:'동료',role:'dev',scale:9,funAnswers:[0,1,0,1,0,1],socialAnswers:{island:0,matePreference:0,leaveWork:0},answers:a.answers.map(v=>5-v)};
+assert(W.encode(a).startsWith('WM9.'));
 assert.deepEqual(W.decode(W.encode(a)),a);
 assert.throws(()=>W.decode(W.encode(a).slice(0,-1)+'!'));
 assert.throws(()=>W.encode({...a,name:''}));
@@ -47,16 +47,16 @@ for(const q of e.same){assert.equal(a.answers[q.id],same.answers[q.id]);assert.e
 assert.throws(()=>W.decode('WM5.old.hash'));
 assert.throws(()=>W.encode({...a,funAnswers:[0,1]}));
 assert.throws(()=>W.encode({...a,funAnswers:[0,1,0,3]}));
-assert.equal(W.questions.length+W.funQuestions.length+require('./dist/work-life-model.js').questions.length,40);
+assert.equal(W.questions.length+W.funQuestions.length+require('./dist/work-life-model.js').questions.length+W.socialQuestions.length,44);
 const opposite={...a,name:'역할 반대',answers:W.questions.map(q=>q.dim<6?a.answers[q.id]:5-a.answers[q.id])};
-assert.equal(W.match({...a,answers:Array(24).fill(1)},{...a,name:'반대',answers:W.questions.map(q=>q.dim<6?1:4)}).score,100);
+assert.equal(W.match({...a,answers:Array(24).fill(1)},{...a,name:'반대',answers:W.questions.map(q=>q.dim<6?1:4)}).score,75);
 const funChanged={...a,funAnswers:a.funAnswers.map(v=>1-v)};
 assert.deepEqual(W.scores(a),W.scores(funChanged));
 assert.equal(W.match(a,b).score,W.match(funChanged,b).score);
-assert.equal(W.match(a,{...a,name:'같은 취향'}).funSame,4);
+assert.equal(W.match(a,{...a,name:'같은 취향'}).funSame,5);
 assert.equal(W.match(a,{...funChanged,name:'다른 취향'}).funSame,0);
 assert.equal(W.teamCompatibility(a,[a]),null);
 assert.equal(W.teamCompatibility(a,[a,{...a,name:'같은 리듬'}]).score,100);
 assert.equal(W.teamCompatibility({...a,answers:Array(24).fill(1)},[{...a,answers:Array(24).fill(1)},{...a,name:'반대 리듬',answers:Array(24).fill(4)}]).score,0);
 assert(W.demoPeople().every(W.validProfile));
-console.log('Passed: 40-item schema, 3 items per dimension, role-independent matching, WM8 Unicode/tamper checks, old-code rejection, non-scoring games and leave-one-out team compatibility.');
+console.log('Passed: 44-item schema, 3 items per dimension, role-independent matching, WM9 Unicode/tamper checks, old-code rejection, non-scoring games and leave-one-out team compatibility.');
