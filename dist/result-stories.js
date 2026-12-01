@@ -69,7 +69,8 @@
     }
     return story;
   }
-  function mate(person,other,W,A,profile,{people=[]}={}){
+  function mate(person,other,W,A,profile,{people=[],mode='default'}={}){
+    if(mode==='friction')return friction(person,other,W,A,profile,{people});
     const m=W.match(person,other),a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
     const gaps=a.map((d,i)=>({a:d,b:b[i],gap:m.gaps[i]})).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim),largest=gaps[0];
     const same=W.questions.filter(q=>person.answers[q.id]===other.answers[q.id]);
@@ -82,6 +83,15 @@
       {heading:'함께 일하기 전에 맞춰볼 지점',body:`가장 차이가 큰 축 중 하나는 ‘${largest.a.name}’이고 ${fixed(largest.gap)}점 차이예요. ${person.name}님은 ‘${largest.a.label}’, ${other.name}님은 ‘${largest.b.label}’로 읽었어요.`,evidence:W.questions.filter(q=>q.dim===largest.a.dim).slice(0,1).map(comparison),prompt:agreements[largest.a.dim][2]},
       {heading:'재미 선택으로 보는 텔레파시',body:`9·18·28·29·30번 다섯 질문 중 ${m.funSame}개가 같아 ${m.telepathyRate}% 일치해요. 업무 응답 유사도에는 더하지 않았어요. 27·32번은 재미 별명, 44번은 듣고 싶은 말로 따로 보여줘요.`,evidence:W.telepathyIds.slice(0,2).map(id=>{const q=W.funQuestions[id];return source(q,[person,other].map(p=>({name:p.name,text:q.options[p.funAnswers[id]]})));})}
     ],method:'직군 자체, 재미 별명, 44번의 한마디, 팀 업무·생활 응답은 업무 점수에 반영하지 않아요. 추천은 서로를 독점 배정하는 방식이 아니며 동률 후보를 함께 표시해요.'};
+  }
+  function friction(person,other,W,A,profile,{people=[]}={}){
+    const m=W.match(person,other),a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
+    const differences=a.slice(0,6).map((d,i)=>({a:d,b:b[i],gap:m.gaps[i]})).filter(d=>d.gap>1e-9).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim);
+    const ties=W.recommendations(person,people).leastCompatible;
+    return {title:`${person.name}님과 ${other.name}님, 업무 리듬 조율이 가장 필요한 메이트예요.`,paragraphs:[`업무 리듬 6개 축의 차이 합이 ${fixed(m.rhythmGap)}점으로 이번 참가자 중 가장 커요. 업무 리듬 유사도는 ${m.rhythmScore}%예요.${ties.length>1?` 같은 차이 합을 가진 동료 ${ties.length}명을 공동으로 표시했어요.`:''}`,`시작·소통·공유 주기·계획·피드백·변화 도입의 응답을 비교했어요. 역할 선호와 재미 선택은 이 선정에 넣지 않았어요. 실제로 사이가 나쁘거나 함께 일할 수 없다는 뜻은 아니에요.`],sections:[
+      {heading:'가장 안 맞는 메이트를 고른 근거',wide:true,body:'여섯 축은 각각 3문항의 평균(1~4)이에요. 반올림 전 차이 합이 가장 큰 동료를 모두 표시했어요.',table:{caption:'업무 리듬 6개 축의 실제 평균',columns:['업무 리듬',person.name,other.name,'차이'],rows:a.slice(0,6).map((d,i)=>[d.name,fixed(d.mean),fixed(b[i].mean),fixed(m.gaps[i])])},note:`100 × (1 − ${fixed(m.rhythmGap)} ÷ 18) = ${fixed(m.rawRhythmScore)} → ${m.rhythmScore}%. 전체 8개 축의 업무 응답 유사도 ${m.score}%와는 비교 범위가 달라요.`},
+      ...differences.slice(0,3).map(d=>({heading:`먼저 맞춰볼 것 · ${d.a.name}`,body:`${person.name}님은 ‘${d.a.label}’(${fixed(d.a.mean)}), ${other.name}님은 ‘${d.b.label}’(${fixed(d.b.mean)})로 읽었어요. 차이는 ${fixed(d.gap)}점이에요.`,evidence:W.questions.filter(q=>q.dim===d.a.dim).slice(0,1).map(q=>({label:`설문 ${q.surveyNumber}번 · 각자 고른 행동`,question:d.a.name,answers:[person,other].map(p=>{const actual=W.questionFor(q,p.role);return {name:p.name,text:actual.text+' → '+A.optionsFor(actual).find(o=>o.id===p.answers[q.id]).text};})})),prompt:agreements[d.a.dim][2]}))
+    ],method:'개인별 응답 비교이므로 서로의 가장 안 맞는 메이트가 반드시 같지는 않아요. 차이의 크기와 함께 각자 떠올린 상황을 나누고 실제 협업 약속을 정해보세요.'};
   }
   function team(data){
     const story=teamBase(data);if(!story)return story;

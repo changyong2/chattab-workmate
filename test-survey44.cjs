@@ -16,6 +16,17 @@ assert.equal(W.recommendations(base,[base,same,opposite]).recommended[0].person.
 assert.equal(W.recommendations({...base,socialAnswers:{...base.socialAnswers,matePreference:1}},[same,opposite]).recommended[0].person.name,'반대');
 assert.equal(W.recommendations({...base,socialAnswers:{...base.socialAnswers,matePreference:2}},[same,opposite]).showBoth,true);
 const ties=W.recommendations(base,[base,same,{...same,name:'동률'}]);assert.equal(ties.similar.length,2);assert.equal(ties.different.length,2);assert.equal(ties.telepathy.length,2);
+const roleOnly={...base,name:'역할만 다름',answers:W.questions.map(q=>q.dim>=6?4:1)};
+const rhythmOnly={...base,name:'시작 리듬 다름',answers:W.questions.map(q=>q.dim===0?4:1)};
+const friction=W.recommendations(base,[base,roleOnly,rhythmOnly]);
+assert.equal(friction.different[0].person.name,'역할만 다름');
+assert.equal(friction.leastCompatible[0].person.name,'시작 리듬 다름');
+assert.equal(friction.leastCompatible[0].rhythmGap,3);
+assert.equal(friction.leastCompatible[0].rhythmScore,83);
+assert.equal(W.recommendations(base,[base,same]).leastCompatible.length,0);
+assert.equal(W.recommendations(base,[base]).leastCompatible.length,0);
+assert.equal(W.recommendations(base,[base,opposite,{...opposite,name:'반대 동률'}]).leastCompatible.length,2);
+assert.equal(W.report([base,rhythmOnly]).participants[0].matches.leastCompatible[0].rhythmSimilarity,83);
 const lastFun={...same,funAnswers:[0,0,0,1,0,0]};assert.equal(W.match(base,lastFun).telepathyRate,100);assert.equal(W.match(base,lastFun).score,100);
 const telepathyChanged={...same,funAnswers:[1,1,1,1,1,1]};assert.equal(W.match(base,telepathyChanged).telepathyRate,0);assert.equal(W.match(base,telepathyChanged).score,100);
 assert.throws(()=>W.decode('WM8.old.hash'));assert.throws(()=>X.decode('WL3.old.hash'));
