@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const S=require('./dist/result-stories.js'),P=require('./dist/personal-profile.js');
 const W=require('./dist/model.js'),A=require('./dist/answers.js');
 const p={name:'가람',role:'pm',scale:9,funAnswers:[0,1,0,1,0,1],socialAnswers:{island:0,matePreference:0,leaveWork:0},answers:Array(24).fill(1)};
-assert(S.personal(p.name,P.analyze(p,W,A)).title.includes('이전 자료부터'));
+assert(S.personal(p.name,P.analyze(p,W,A)).title.includes('레퍼런스에 주석'));
 const varied={...p,answers:W.questions.map(q=>[1,2,4][Math.floor(q.id/8)])};
 assert(S.personal(p.name,P.analyze(varied,W,A)).title.includes('한 가지 모드로는'));
 assert(S.mate(p,{...p,name:'나래'},W,A,P).analysisNotes[0].includes('응답 유사도는 100%'));

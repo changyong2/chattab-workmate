@@ -31,7 +31,7 @@ for(const x of [0,1])for(const y of [0,1]){
 const mixedPair=F.pair(mixed,mixed,W,A,P);assert(mixedPair.tags.includes('상황에 따라 선택'));assert(!mixedPair.tags.includes('맥락 수집가'));
 for(const mode of ['similar','different','friction','telepathy']){
   const story=S.mate(base,opposite,W,A,P,{mode,people:[base,same,opposite]});
-  assert(story.character);assert(story.scene);assert.equal(story.basis.length,2);assert(!S.html(story,String).includes('<svg'));for(const [i,person] of [base,opposite].entries()){const q=W.questions.find(q=>q.surveyNumber===story.basis[i].number);assert.equal(story.basis[i].text,W.questionFor(q,person.role).optionsText[person.answers[q.id]-1]);}assert(story.paragraphs.every(p=>p.length>30));
+  assert(story.character);assert(story.scene);assert.equal(story.basis.length,2);assert(!S.html(story,String).includes('<svg'));for(const [i,person] of [base,opposite].entries()){const q=W.questions.find(q=>q.surveyNumber===story.basis[i].number);if(mode==='telepathy')assert.equal(story.basis[i].text,W.funQuestions[2].options[person.funAnswers[2]]);else assert.equal(story.basis[i].text,W.questionFor(q,person.role).optionsText[person.answers[q.id]-1]);}assert(story.paragraphs.every(p=>p.length>30));
   const html=S.html(story,s=>String(s).replace(/</g,'&lt;'));
   assert(html.includes('가상 대화'));assert(html.includes('계산표 펼치기'));assert(html.includes('이 해설이 나온 실제 답변'));
   assert(html.indexOf('협업 예고편')<html.indexOf('계산표 펼치기'));

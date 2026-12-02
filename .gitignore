@@ -26,6 +26,7 @@
 !/test-survey44.cjs
 
 !/test-result-flair.cjs
+!/test-result-types.cjs
 
 !/dist/assets/
 !/dist/assets/*.png
