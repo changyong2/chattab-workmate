@@ -24,10 +24,14 @@ function browserContext(mode,hash,storage,search=''){
 const complete=browserContext('', '#complete',{'wm-participant-v9':JSON.stringify(p)});
 assert(complete.app.innerHTML.includes('44문항 완료'));
 assert(complete.app.innerHTML.includes('WM9.'));assert(complete.app.innerHTML.includes('WL4.'));
+assert(complete.app.innerHTML.includes('아래 두 코드를 각각 주최자에게 전달'));
 const profile=browserContext('host','#profile',{},'?sample=1');
 assert(profile.app.innerHTML.includes('채팅탭과의 궁합'));assert(profile.app.innerHTML.includes('밸런스 게임'));
 const mate=browserContext('host','#results',{},'?sample=1');
 assert(mate.app.innerHTML.includes('두근두근'));
+assert(!mate.app.innerHTML.includes('유사도 85%'));
+assert(mate.app.innerHTML.includes('평균을 같은 비중으로 비교'));
+assert(mate.app.innerHTML.includes('about-results.html'));
 vm.runInContext('showMatch(host.people[0])',mate.context);
 assert(mate.app.innerHTML.includes('업무 응답 유사도'));assert(mate.app.innerHTML.includes('다섯 질문 중'));
 vm.runInContext("showMatch(host.people[0],W.recommendations(host.people[0],host.people).leastCompatible[0].person.name,'friction')",mate.context);

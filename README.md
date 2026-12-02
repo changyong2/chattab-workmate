@@ -13,7 +13,9 @@
 
 ## 결과와 링크
 
-- 참가자: `index.html#survey`
+- 공유할 참가 링크: https://changyong2.github.io/chattab-workmate/
+- 참가자 바로 시작: `index.html#survey`
+- 결과 계산·해석 안내: `about-results.html`
 - 취합·파일 내보내기: `host.html#host`
 - 개인 스타일·직군별 평균: `mate-results.html#profile`
 - 유사형·다른 관점·텔레파시 메이트: `mate-results.html#results`
@@ -100,3 +102,7 @@ node test-survey44.cjs
 `node test-result-types.cjs`는 실제 응답으로 32개 개인/16개 팀 타입이 모두 도달 가능하며 제목·본문·행동 제안이 구별되는지, 근거·중간값·판단 보류·과반 경계·32개 취향 조합을 검증합니다. `node test-mate-types.cjs`로 48개 업무·15개 취향 조합의 실제 도달·이름 순서 반전·불가능한 조합 제외·두 번째 근거도 검증합니다. 전체 13개 테스트를 함께 실행합니다.
 
 그림은 8개 업무 장면과 휴식 장면의 JPEG를 사용합니다. 방향이 같으면 같은 쪽 인물 두 명, 다르면 전체 장면을 보여주며 혼합 응답은 한쪽 인물로 고정하지 않습니다. 원본 생성 프롬프트는 `art-prompts.txt`에 있습니다.
+
+## 공유용 마감
+
+참가자에게는 기본 참가 링크를 전달합니다. `?sample=1`과 `type-gallery.html`은 가상 응답 확인용입니다. 완료 화면의 WM9 메이트 코드와 WL4 업무·생활 코드를 각각 주최자에게 전달하고, 주최자는 같은 브라우저에서 `host.html#host`에 등록합니다. 코드 원문은 단체 채널에 게시하지 않습니다. 결과 선정·퍼센트·해설의 기준은 참가 화면과 결과 하단의 ‘결과를 읽는 방법’에서 확인할 수 있습니다.
