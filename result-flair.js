@@ -1,4 +1,5 @@
 (function(root){
+  const Types=root.ResultTypes||(typeof module!=='undefined'?require('./result-types.js'):null);
   // Original workshop copy. The dialogues are fictional examples derived from answer directions.
   const cards=[
   {
@@ -186,8 +187,15 @@
   const index=d=>d.direction==='left'?0:d.direction==='right'?1:null;
   function axis(d){const side=index(d);return side===null?{quote:'이건 상황 따라 다를 것 같은데요.',read:'이 축에서는 세 상황의 답이 한쪽으로 모이지 않았어요. 늘 쓰는 모드 하나로 소개하기에는 다른 답도 같이 골랐거든요. 아래 실제 답을 보면, 어떤 상황에서는 기다리고 어떤 상황에서는 바로 움직였는지 차이를 볼 수 있어요.'}:{quote:cards[d.dim].quotes[side],read:cards[d.dim].reads[side]};}
   function personal(dims){const clear=dims.filter(d=>index(d)!==null).sort((a,b)=>b.strength-a.strength||a.dim-b.dim),top=clear[0];
-    if(!top){const mixedAxis=[...dims].sort((a,b)=>{const spread=d=>Math.max(...d.evidence.map(e=>e.option.point))-Math.min(...d.evidence.map(e=>e.option.point));return spread(b)-spread(a)||a.dim-b.dim;})[0]?.dim??0;return {illustration:{...illustrationFor(mixedAxis),caption:'이 축에서도 상황에 따라 서로 다른 선택을 골랐어요.'},title:'한 가지 모드로는 소개가 안 되는 사람',axis:0,direction:'mixed',quote:'정해진 모드 하나보다, 오늘 상황부터 볼게요.',tags:['상황에 따라 모드 전환','한 가지 유형으론 부족해'],paragraphs:['세 상황의 선택이 한쪽에 모이지 않은 관점이 많아요. 같은 사람도 과제의 익숙함이나 함께 일하는 동료에 따라 편한 방식이 달라질 수 있죠. 이번에는 어느 장면에서 다른 선택을 했는지 나눠보면 이야깃거리가 더 많겠어요.']};}
-    return {illustration:illustrationFor(top.dim,index(top)),acknowledgement:care[top.dim][index(top)],title:cards[top.dim].tags[index(top)],axis:top.dim,direction:top.direction,quote:cards[top.dim].quotes[index(top)],tags:clear.slice(0,3).map(d=>cards[d.dim].tags[index(d)]),paragraphs:clear.slice(0,2).map(d=>cards[d.dim].reads[index(d)])};
+    if(!top){const mixedAxis=[...dims].sort((a,b)=>{const spread=d=>Math.max(...d.evidence.map(e=>e.option.point))-Math.min(...d.evidence.map(e=>e.option.point));return spread(b)-spread(a)||a.dim-b.dim;})[0]?.dim??0;return {illustration:{...illustrationFor(mixedAxis),caption:'이 축에서도 상황에 따라 서로 다른 선택을 골랐어요.'},title:'한 가지 모드로는 소개가 안 되는 사람',axis:mixedAxis,direction:'mixed',quote:'정해진 모드 하나보다, 오늘 상황부터 볼게요.',tags:['상황에 따라 모드 전환','한 가지 유형으론 부족해'],paragraphs:['세 상황의 선택이 한쪽에 모이지 않은 관점이 많아요. 같은 사람도 과제의 익숙함이나 함께 일하는 동료에 따라 편한 방식이 달라질 수 있죠. 이번에는 어느 장면에서 다른 선택을 했는지 나눠보면 이야깃거리가 더 많겠어요.']};}
+    const side=index(top),second=dims.find(d=>d.dim===Types.secondaryAxes[top.dim]),secondSide=index(second);
+    const subtype=secondSide===null?null:Types.personal[top.dim][side][secondSide];
+    return {typeId:`personal-${top.dim}-${side}-${secondSide===null?'mixed':secondSide}`,secondaryAxis:second.dim,
+      illustration:illustrationFor(top.dim,side),secondaryIllustration:illustrationFor(second.dim,secondSide),
+      acknowledgement:care[top.dim][side],title:subtype?subtype[0]:cards[top.dim].tags[side],axis:top.dim,direction:top.direction,
+      quote:cards[top.dim].quotes[side],tags:[cards[top.dim].tags[side],secondSide===null?'두 번째 모습은 상황에 따라':cards[second.dim].tags[secondSide]],
+      paragraphs:[subtype?subtype[1]:`‘${second.name}’에서는 세 답이 한쪽으로 모이지 않았어요. 대표 성향은 보이지만 이 관점에서 편한 방식은 상황에 따라 달랐어요. 이 부분을 정해진 두 번째 타입으로 붙이지 않고 실제 선택을 함께 보여드려요.`,cards[top.dim].reads[side]],
+      request:subtype?subtype[2]:`‘${second.name}’에 대해서는 이번 과제에서 편한 방법을 먼저 물어봐주세요.`};
   }
   function pair(p,o,W,A,P,mode='recommended'){
     const a=P.analyze(p,W,A),b=P.analyze(o,W,A),m=W.match(p,o),friction=mode==='friction';
@@ -206,12 +214,24 @@
       '한 명이 나온 의견을 정리해서 닫으려는 순간, 다른 한 명이 새 안을 하나 더 꺼내요. 회의록의 “결정” 항목 옆에서 새 탭이 열리는 장면. 생각을 모으는 구간과 더 펼치는 구간을 다르게 고른 조합이에요.',
       '한 명은 이미 있는 안의 빈칸에, 다른 한 명은 아직 비어 있는 첫 장에 손이 가요. 도와준다고 모였는데 서로 보고 있는 페이지가 다른 장면이죠. 처음과 마무리 중 이번에 누가 어느 구간을 맡고 싶은지 물어볼 이야기가 있어요.'
     ];
-    const sameFact=common[0]?cards[common[0].a.dim].reads[index(common[0].a)]: '두 분 모두 뚜렷하게 같은 방향으로 모인 축은 없었어요. 같은 선택이 나온 장면과 서로 달랐던 장면을 하나씩 고르면 대화를 시작하기 좋겠어요.';
+    const sameFact=common[0]?Types.pair[common[0].a.dim].same[index(common[0].a)]: '두 분 모두 뚜렷하게 같은 방향으로 모인 축은 없었어요. 같은 선택이 나온 장면과 서로 달랐던 장면을 하나씩 고르면 대화를 시작하기 좋겠어요.';
     const gapFact=differences[0]?`둘의 다른 장면은 ‘${differences[0].a.name}’에서 나와요. ${p.name}님은 ‘${differences[0].a.label}’, ${o.name}님은 ‘${differences[0].b.label}’ 쪽으로 답했어요. 서로 ‘당연히 이쯤에는 알겠지’ 하는 타이밍이 다를 수 있는 부분이에요. 같은 결과를 보고 있어도 거기까지 가는 순서는 한번 말로 꺼내볼 만해요.`:'8개 축의 평균이 모두 같아요. 평균이 같은 만큼 마음까지 자동으로 읽힌다고 생각하기보다, 실제로 어떤 상황을 떠올렸는지 이야기해보세요.';
     const quoteFor=d=>index(d)===null?'어떤 상황인지부터 보고 골라볼까요?':cards[d.dim].quotes[index(d)];
-    let paragraphs=mode==='different'&&opposite?[contrasts[i],sameFact]:[sameFact,gapFact];
+    let paragraphs=mode==='different'?(differences.length?[opposite?contrasts[i]:gapFact,opposite?Types.pair[i].different:'평균 차이는 있지만 서로 정반대로 모인 응답은 아니에요. 실제 답을 보면서 어느 상황에서 다른 선택을 했는지 먼저 나눠보세요.']:[gapFact,sameFact]):[sameFact,gapFact];
     if(friction)paragraphs=[opposite?contrasts[i]:`${p.name}님과 ${o.name}님의 ‘${focus.a.name}’ 응답에는 차이가 있어요. 서로 정반대라고 부를 정도로 양쪽에 모인 답은 아니지만, 어느 상황에서 무엇을 골랐는지 보면 타이밍 차이를 짚어볼 수 있어요.`,common[0]?`그래도 만나는 지점은 있어요. ‘${common[0].a.name}’에서는 두 분 모두 ‘${common[0].a.label}’ 쪽을 더 골랐어요. 이 공통점에서 시작해 차이가 큰 지점의 약속을 하나씩 정해보세요.`:'뚜렷한 공통 방향은 아직 찾기 어려워요. 첫 과제부터 모든 방식을 맞추려 하기보다, 무엇부터 같이 확인할지 한 가지만 정해보세요.'];
-    if(mode==='telepathy'){title=m.funSame===5?'업무 밖 주파수는 이미 같은 채널':m.funSame>=3?'취향 채널이 자주 겹치는 동맹':'다른 취향도 토크 소재가 되는 조합';paragraphs=[`다섯 재미 질문 중 ${m.funSame}개가 같았어요. ${m.funSame?'같은 답을 고른 이유까지 같을지 물어보면 답 한 칸보다 이야기가 길어질 거예요.':'같은 답은 없지만, 서로 왜 그 선택을 했는지 묻는 것만으로도 대화 소재 다섯 개는 확보했어요.'}`,sameFact];}
+    if(friction&&differences.length)title=opposite?Types.pair[i].title:'같은 쪽인 줄 알았는데, 간격이 다른 두 사람';
+    const sameDirection=ia!==null&&ia===ib;
+    const nextMove=mode==='different'&&opposite?Types.pair[i].different:mode==='different'&&!differences.length?'평균은 같아도 실제로 고른 답이 같은지 하나씩 비교해보세요. 차이가 없는데 서로 다른 역할을 맡아야 한다고 정하지는 않았어요.':Types.pair[i].repair;
+    const typeId=mode==='telepathy'?`telepathy-${W.telepathyIds.map(id=>p.funAnswers[id]===o.funAnswers[id]?1:0).join('')}`:`${friction?'friction':mode==='different'?'different':'similar'}-${i}-${ia??'mixed'}-${ib??'mixed'}`;
+    let chapter={heading:friction?'이 조합의 마찰을 줄일 약속':mode==='different'?'다른 선택을 함께 써볼 장면':'닮아서 편한 만큼, 같이 놓치지 않을 것',body:friction?`‘${focus.a.name}’에서 ${p.name}님은 ‘${focus.a.label}’, ${o.name}님은 ‘${focus.b.label}’로 답했어요. ${opposite?'어느 한쪽을 기준으로 맞추기보다 두 방식이 필요한 순서를 정해볼 수 있어요.':'같은 방향 안의 차이나 혼합 응답도 있으므로 두 분을 정반대 유형으로 붙이지 않았어요.'}`:mode==='different'?(opposite?Types.pair[i].different:gapFact):(sameDirection?Types.pair[i].same[ia]:sameFact),prompt:nextMove};
+    if(mode==='telepathy'){
+      title=Types.telepathyTitles[m.funSame];
+      const shared=W.telepathyIds.filter(id=>p.funAnswers[id]===o.funAnswers[id]),differentFun=W.telepathyIds.filter(id=>p.funAnswers[id]!==o.funAnswers[id]);
+      const sharedText=shared.map(id=>W.funQuestions[id].surveyNumber+'번').join('·');
+      const differentText=differentFun.map(id=>W.funQuestions[id].surveyNumber+'번').join('·');
+      paragraphs=[`다섯 재미 질문 중 ${m.funSame}개가 같았어요. ${shared.length?sharedText+'에서는 같은 답을 골랐어요. 선택한 이유까지 같을지는 이제 서로 물어볼 차례예요.':'같은 답은 없어요. 대신 서로의 선택 이유를 묻는 대화 소재가 다섯 개 생겼어요. 서로의 취향을 바꾸기보다 이유부터 들어보면 어떨까요?'}`,differentFun.length?differentText+'에서는 다른 답을 골랐어요. 같은 편을 찾는 재미와 다른 취향을 듣는 재미를 함께 봐요. 재미 선택의 일치 수로 업무 호흡이 좋고 나쁨을 정하지는 않아요.':'다섯 질문의 선택이 전부 같아도 떠올린 장면은 다를 수 있어요. 특히 혼자 쉴 때와 함께 쉴 때 무엇이 편한지 한 장면씩 나눠보세요. 취향 일치는 업무 성향 점수에 더하지 않아요.'];
+      chapter={heading:shared.length?'같은 답 뒤에 숨은 서로의 이유':'다른 답으로 여는 첫 대화',body:shared.length?'같은 보기를 고른 질문 하나를 골라, 그 선택이 절실했던 최근의 장면을 서로 이야기해보세요. 선택이 같다는 사실보다 그 이유가 더 기억에 남을 수 있어요.':'각자 상대의 답 중 가장 궁금한 질문 하나를 골라보세요. 설득하기보다 “왜 그게 더 좋아요?”를 묻는 시간으로 써보면 좋겠어요.',prompt:shared.length?sharedText+' 중 하나를 골라 “최근 언제 이 선택이 생각났어요?”를 물어보세요.':differentText+' 중 하나를 골라 상대가 고른 이유를 먼저 들어보세요.'};
+    }
     const replies=[['좋아요. 참고 링크는 제가 한곳에 모아둘게요.','좋아요. 첫 실험 끝나면 바로 같이 봐요.'],['읽고 생각할 시간까지 세트로 주세요!','좋아요. 이야기하다 나온 결론은 제가 적을게요.'],['집중 모드 켜고, 점검 시간에 만나요.','저도 궁금했어요. 지금 이 부분만 맞춰요.'],['그 일정표, 제 캘린더에도 넣을게요.','좋아요. 오늘 할 한 걸음만 같이 정해요.'],['첫 공개 날짜는 미리 잡아둘까요?','초안 환영이에요. 아직 지워도 되는 선이죠?'],['확인할 항목에 제 체크도 하나 얹을게요.','시험 범위랑 되돌릴 버튼만 같이 정해요.'],['좋아요. 저는 그 묶음에 이름부터 붙일게요.','저도 다른 안 하나 있어요. 일단 펼쳐봐요.'],['마지막 빈칸, 제가 체크할게요.','그 첫 안 옆에 제 실험도 붙여볼게요.']];
     const art=mode==='telepathy'?{key:'solo-vs-cafe',src:'assets/solo-vs-cafe.jpg',alt:'혼자 조용히 쉬는 햄스터와 카페에서 대화하는 햄스터',sides:['혼자 조용히 충전하기','동료와 카페에서 수다 떨기'],caption:'30번 · 쉬는 시간의 취향'}:illustrationFor(i);
     if(art&&opposite)art.caption=`왼쪽: ${ia===0?p.name:o.name}님 · 오른쪽: ${ia===1?p.name:o.name}님`;
@@ -223,7 +243,10 @@
       if(left===right)art.portraits=[{side:left,name:p.name},{side:right,name:o.name}];
       art.caption=left===right?`30번 · 두 분 모두 ${art.sides[left]}`:`30번 · 왼쪽: ${left===0?p.name:o.name}님 · 오른쪽: ${left===1?p.name:o.name}님`;
     }
-    return {title,illustration:art,acknowledgement:mode==='telepathy'?null:ia===null?null:care[i][ia],axis:i,direction:focus.a.direction,quote:friction?'둘 다 일을 하긴 하는데, 서로 왜 저러는지 잠깐 궁금해질 조합.':'일하다 옆을 보면, 익숙한 장면이 하나 더.',tags:[friction?'업무 리듬 조율 중':mode==='telepathy'?'취향으로 이어진 사이':mode==='different'?'다른 관점 교환소':'함께 일하는 장면',ia===null?'상황에 따라 선택':c.tags[ia],ib===null?'상황에 따라 선택':c.tags[ib]],paragraphs,scene:mode==='telepathy'?{title:'자유 시간 한 시간이 생겼을 때',lines:[{name:p.name,text:p.funAnswers[2]===0?'저는 조용히 충전하고 올게요.':'저는 카페 갈 사람부터 찾아볼게요.'},{name:o.name,text:o.funAnswers[2]===0?'저도 제 방식으로 쉬고 다시 만나요.':'저는 커피 마시며 얘기하다 올게요.'}]}:{title:c.scene,lines:[{name:p.name,text:quoteFor(focus.a)},{name:o.name,text:ia!==null&&ia===ib?replies[i][ib]:quoteFor(focus.b)}]},focus:i,common:common[0]?.a.dim??null,different:differences[0]?.a.dim??null};
+    return {typeId,chapter,title,illustration:art,acknowledgement:null,axis:i,direction:focus.a.direction,
+      quote:friction?'방식이 다른 만큼, 약속 한 줄부터 맞춰봐요.':mode==='different'?'같은 목표에 서로 다른 출발점을 가져왔어요.':mode==='telepathy'?'일 말고 이 질문부터 해볼까요?':'익숙한 방식이 두 개, 미리 맞출 약속은 하나.',
+      tags:mode==='telepathy'?[m.funSame+'개 같은 선택',p.funAnswers[2]===o.funAnswers[2]?'충전 방식도 같은 편':'충전 방식은 각자 취향']:[friction?'업무 리듬 조율 중':mode==='different'?'다른 관점 교환소':'함께 일하는 장면',ia===null?'상황에 따라 선택':c.tags[ia],ib===null?'상황에 따라 선택':c.tags[ib]],paragraphs,
+      scene:mode==='telepathy'?{title:'자유 시간 한 시간이 생겼을 때',lines:[{name:p.name,text:p.funAnswers[2]===0?'저는 조용히 충전하고 올게요.':'저는 카페 갈 사람부터 찾아볼게요.'},{name:o.name,text:o.funAnswers[2]===0?'저도 제 방식으로 쉬고 다시 만나요.':'저는 커피 마시며 얘기하다 올게요.'}]}:{title:(friction?'먼저 약속을 맞춰본다면 · ':mode==='different'?'서로의 방식을 나눠본다면 · ':'익숙하게 시작한다면 · ')+c.scene,lines:[{name:p.name,text:quoteFor(focus.a)},{name:o.name,text:sameDirection?replies[i][ib]:quoteFor(focus.b)},{name:'둘이 맞춰볼 약속',text:nextMove}]},focus:i,common:common[0]?.a.dim??null,different:differences[0]?.a.dim??null};
   }
   function mascot(){return '';}
   const api={personal,pair,mascot,axis,illustrationFor};root.ResultFlair=api;if(typeof module!=='undefined')module.exports=api;
