@@ -27,6 +27,7 @@
 
 !/test-result-flair.cjs
 !/test-result-types.cjs
+!/test-mate-types.cjs
 
 !/dist/assets/
 !/dist/assets/*.png

@@ -44,8 +44,8 @@ assert.notDeepEqual(modeStories[1].scene,modeStories[2].scene);
 const masks=new Set();
 for(let mask=0;mask<32;mask++){
   const other={...base,name:'취향동료',funAnswers:[...base.funAnswers]};W.telepathyIds.forEach((id,i)=>other.funAnswers[id]=(mask>>i&1)?base.funAnswers[id]:1-base.funAnswers[id]);
-  const story=S.mate(base,other,W,A,P,{mode:'telepathy',people:[base,other]});masks.add(story.typeId);
-  const count=W.telepathyIds.filter(id=>base.funAnswers[id]===other.funAnswers[id]).length;assert(story.paragraphs[0].includes(`${count}개`));
+  const story=S.mate(base,other,W,A,P,{mode:'telepathy',people:[base,other]});masks.add(story.comparisonId);
+  const count=W.telepathyIds.filter(id=>base.funAnswers[id]===other.funAnswers[id]).length;assert(story.paragraphs[1].includes(`${count}개`));
   assert(story.basis.every(e=>e.number===30));assert.equal(story.sections[1].table.rows.length,5);
   for(const [i,row] of story.sections[1].table.rows.entries()){const id=W.telepathyIds[i];assert.equal(row[3],base.funAnswers[id]===other.funAnswers[id]?'같음':'다름');}
 }
