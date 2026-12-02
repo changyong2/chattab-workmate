@@ -40,7 +40,8 @@ assert.equal(S.teamType({...teamData,satisfaction:{work:[4,4,4,4,4,3,3,3,3,3],li
 const allOpposite={...base,name:'다른동료',answers:Array(24).fill(4)},allLeft={...base,answers:Array(24).fill(1)};
 const modeStories=['similar','different','friction','telepathy'].map(mode=>S.mate(allLeft,allOpposite,W,A,P,{mode,people:[allLeft,allOpposite]}));
 assert.equal(new Set(modeStories.map(s=>s.sections[0].heading)).size,4);
-assert.notDeepEqual(modeStories[1].scene,modeStories[2].scene);
+assert.deepEqual(modeStories[1].scene,modeStories[2].scene); // Same pair/axis keeps the same two-person scene; selection reasons differ.
+assert.notEqual(modeStories[1].sections[0].heading,modeStories[2].sections[0].heading);
 const masks=new Set();
 for(let mask=0;mask<32;mask++){
   const other={...base,name:'취향동료',funAnswers:[...base.funAnswers]};W.telepathyIds.forEach((id,i)=>other.funAnswers[id]=(mask>>i&1)?base.funAnswers[id]:1-base.funAnswers[id]);

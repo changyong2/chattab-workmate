@@ -10,6 +10,11 @@ for(let axis=0;axis<8;axis++)for(let relation=0;relation<6;relation++){
   assert.equal(copy.focus,axis);assert.equal(copy.relation,M.relations[relation]);assert.equal(story.variantId,`work-${axis}-${M.relations[relation]}`);
   ids.add(story.variantId);titles.add(story.title);reads.add(story.paragraphs[0]);agreements.add(story.sections[0].prompt);
   assert(story.paragraphs[0].length>65);assert(story.sections[0].prompt.length>20);
+  assert.deepEqual(copy.scene.lines.map(line=>line.name),[a.name,b.name]);
+  const html=S.html(story,String),visible=html.split('<details class="mate-evidence">')[0];
+  assert(visible.includes(story.paragraphs[0]));assert(!visible.includes(' 둘이 맞춰볼 약속'));assert(!visible.includes('함께 이야기해볼 것'));assert(!visible.includes('계산표 펼치기'));assert(!visible.includes('이 장면이 나온 실제 선택'));
+  assert(!/정해보세요|해보세요|물어보세요|나눠보세요/.test(story.paragraphs[0]));
+  assert(html.includes('내 답변과 해설 근거 보기'));assert(html.includes('이 장면이 나온 실제 선택'));
   assert.deepEqual(W.match(a,b),before);
   for(const [i,p] of [a,b].entries()){
     const q=W.questions.find(q=>q.surveyNumber===story.basis[i].number);assert.equal(q.dim,axis);assert.equal(story.basis[i].text,W.questionFor(q,p.role).optionsText[p.answers[q.id]-1]);
@@ -36,6 +41,7 @@ for(let countOther=0;countOther<=4;countOther++)for(const firstBreak of [0,1])fo
   const count=countOther+(firstBreak===secondBreak?1:0),shape=firstBreak===secondBreak?firstBreak:2;
   const story=S.mate(a,b,W,A,P,{mode:'telepathy',people:[a,b]});
   assert.equal(story.variantId,`telepathy-${count}-${shape}`);assert(M.telepathy[count][shape]);assert(story.paragraphs[1].includes(`${count}개`));
+  assert.deepEqual(story.scene.lines.map(line=>line.name),[a.name,b.name]);
   funIds.add(story.variantId);funTitles.add(story.title);funReads.add(story.paragraphs[0]);
   if(count===0){assert(story.sections[0].body.includes('모두 달랐어요'));assert(!story.sections[0].body.includes('같은 편이 되는 순간'));}
   assert.equal(F.pair(b,a,W,A,P,'telepathy').variantId,story.variantId);
