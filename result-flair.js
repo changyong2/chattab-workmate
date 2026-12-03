@@ -203,7 +203,7 @@
     const axes=a.map((d,i)=>({a:d,b:b[i],gap:m.gaps[i]})),scope=friction?axes.slice(0,6):axes;
     const common=axes.filter(d=>index(d.a)!==null&&d.a.direction===d.b.direction).sort((x,y)=>(y.a.strength+y.b.strength)-(x.a.strength+x.b.strength)||x.gap-y.gap||x.a.dim-y.a.dim);
     const differences=scope.filter(d=>d.gap>1e-9).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim);
-    const focus=((friction||mode==='different')?differences[0]:mode==='paired'?(common.find(x=>x.a.dim<6)||common[0]):common[0])||differences[0]||(!friction&&common[0])||scope[0];
+    const focus=((friction||mode==='different')?differences[0]:mode==='paired'?(axes.find(x=>[6,7].includes(x.a.dim)&&x.a.direction!=='mixed'&&x.b.direction!=='mixed'&&x.a.direction!==x.b.direction)||axes.find(x=>[0,3,5].includes(x.a.dim)&&x.a.direction!=='mixed'&&x.b.direction!=='mixed'&&x.a.direction!==x.b.direction)||common[0]):common[0])||differences[0]||(!friction&&common[0])||scope[0];
     const i=focus.a.dim,ia=index(focus.a),ib=index(focus.b),relation=Mate.relation(ia,ib),card=Mate.work[i][relation];
     const sameDirection=ia!==null&&ia===ib,opposite=relation===2;
     const facts=`‘${focus.a.name}’에서 ${p.name}님은 ‘${focus.a.label}’, ${o.name}님은 ‘${focus.b.label}’로 답했어요. ${focus.gap<1e-9?'이 축의 평균은 같지만 개별 상황의 답과 이유까지 같다는 뜻은 아니에요.':opposite?'양쪽 방향이 뚜렷하게 달라 어느 쪽을 먼저 쓸지 맞춰볼 수 있어요.':relation>=3?'상황별 선택이 포함돼 있어 두 사람을 정반대 성향으로 붙이지 않았어요.':'같은 방향 안에서도 평균의 간격이 있어, 편한 방식이 완전히 같다고 단정하지 않았어요.'}`;
