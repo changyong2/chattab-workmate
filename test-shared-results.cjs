@@ -12,6 +12,9 @@ for(const m of data.members){
   assert(!m.assigned.story.includes('mate-evidence'));
   assert(m.assigned.story.includes('mate-long-reading'));
   assert(m.assigned.story.includes('이번 퀵기획'));
+  assert(m.assigned.story.includes('왜 두 사람이 오늘의 짝꿍인가요?'));
+  assert(m.assigned.selection);
+  assert.equal(m.assigned.score,W.workshopFit(people.find(p=>p.name===m.name),people.find(p=>p.name===m.assigned.name)).score);
   assert(m.assigned.story.length>2000);
 }
 for(const forbidden of ['WM9.','WL4.','PRIVATE_COMMENT_SENTINEL','PRIVATE_OTHER_SENTINEL','anonymous-test-','"answers":','"socialAnswers":','"funAnswers":','"extraAnswers":','"role":'])assert(!html.includes(forbidden),forbidden);

@@ -23,15 +23,15 @@ console.log('Passed: grounded personal/mate narratives, mixed profiles, unknown/
 
 // Rich public readings must survive sharing without exposing item answers.
 const pairStory=S.mate(p,{...p,name:'나래'},W,A,P,{mode:'paired'});
-assert.equal(pairStory.reading.length,3);
-assert(pairStory.reading[1].paragraphs[0].includes('평균이 모두 같아요'));
+assert.equal(pairStory.reading.length,4);
+assert(pairStory.reading[2].paragraphs[0].includes('평균이 모두 같아요'));
 const publicReading=S.html({...pairStory,basis:[],sections:[],analysisNotes:[]},String).split('<details class="mate-evidence">')[0];
 assert(publicReading.includes('mate-long-reading'));
 assert(publicReading.includes('이번 퀵기획'));
 assert(!publicReading.includes('이 장면이 나온 실제 선택'));
 const oppositeReading=S.mate(p,{...p,name:'다온',answers:Array(24).fill(4)},W,A,P,{mode:'paired'}).reading;
-assert(oppositeReading[0].paragraphs[0].includes('같은 방향으로 뚜렷하게 기운 관점은 없어요'));
-assert(oppositeReading[1].paragraphs.length>=2);
+assert(oppositeReading[1].paragraphs[0].includes('같은 방향으로 뚜렷하게 기운 관점은 없어요'));
+assert(oppositeReading[2].paragraphs.length>=2);
 const mixedReading=S.mate(varied,{...varied,name:'혼합'},W,A,P).reading;
 assert(mixedReading[0].paragraphs[0].includes('고정된 작업 방식으로 묶기는 어려워요'));
 console.log('Passed: multi-axis public mate readings, equal/opposite/mixed guards and shared narrative without item evidence.');
