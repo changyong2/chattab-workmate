@@ -11,9 +11,10 @@ const key=result=>result.pairs.map(p=>p.members.map(x=>x.name));
 function complete(ps){const r=W.pairing(ps);assert.equal(r.status,'ready');assert.equal(r.pairs.length,ps.length/2);assert.equal(new Set(r.pairs.flatMap(p=>p.members.map(x=>x.name))).size,ps.length);for(const p of ps){const other=W.assignedMate(p,ps).person;assert.notEqual(other.name,p.name);assert.equal(W.assignedMate(other,ps).person.name,p.name);}assert.deepEqual(key(W.pairing([...ps].reverse())),key(r));return r;}
 const ps=people(12,42),r=complete(ps);
 // Independent exhaustive oracle: all 10,395 ways to pair 12 people.
-function edge(a,b){const g=W.dimensions.map((_,dim)=>Math.abs(W.questions.filter(q=>q.dim===dim).reduce((s,q)=>s+a.answers[q.id]-b.answers[q.id],0)));const d=g.reduce((s,v)=>s+v,0),rhythm=g.slice(0,6).reduce((s,v,i)=>s+v*[1,2,2,1,2,1][i],0),role=g[6]+g[7],preference=[a,b].reduce((s,p)=>s+(p.socialAnswers.matePreference===1?d:72-d),0),critical=[1,2,4].filter(i=>g[i]>=5).length;return 400*(81-rhythm)+480*role+15*preference-critical*(ps.length/2*43200+1);}
-function brute(xs){if(!xs.length)return 0;let best=-Infinity;for(let j=1;j<xs.length;j++)best=Math.max(best,edge(xs[0],xs[j])+brute(xs.slice(1).filter((_,i)=>i!==j-1)));return best;}
-assert.equal(r.totalSelectionUtility,brute(ps));
+function edge(a,b){const sum=(p,i)=>W.questions.filter(q=>q.dim===i).reduce((s,q)=>s+p.answers[q.id],0),aa=W.dimensions.map((_,i)=>sum(a,i)),bb=W.dimensions.map((_,i)=>sum(b,i)),g=aa.map((v,i)=>Math.abs(v-bb[i])),side=v=>v<=6?0:v>=9?1:null,op=[0,3,5,6,7].filter(i=>side(aa[i])!==null&&side(bb[i])!==null&&side(aa[i])!==side(bb[i])),distance=g.reduce((s,v)=>s+v,0);return [+op.some(i=>i>=6),+!!op.length,-[1,2,4].filter(i=>g[i]>=5).length,27-[1,2,4].reduce((s,i)=>s+g[i],0),[a,b].reduce((s,p)=>s+(p.socialAnswers.matePreference===1?distance:72-distance),0)];}
+const add=(a,b)=>a.map((v,i)=>v+b[i]),greater=(a,b)=>a.some((v,i)=>v>b[i]&&a.slice(0,i).every((v,k)=>v===b[k]));
+function brute(xs){if(!xs.length)return [0,0,0,0,0];let best=null;for(let j=1;j<xs.length;j++){const v=add(edge(xs[0],xs[j]),brute(xs.slice(1).filter((_,i)=>i!==j-1)));if(!best||greater(v,best))best=v;}return best;}
+assert.deepEqual(r.pairs.reduce((v,p)=>add(v,edge(...p.members)),[0,0,0,0,0]),brute(ps));
 for(const n of [2,4,6,20,22,100])complete(people(n,n));
 const identical=ps.map(p=>({...p,answers:Array(24).fill(2),socialAnswers:{...p.socialAnswers,matePreference:0}}));complete(identical);assert.deepEqual(key(W.pairing(identical)),Array.from({length:6},(_,i)=>[identical[i*2].name,identical[i*2+1].name]));
 assert.deepEqual(key(W.pairing(ps.map(p=>({...p,role:'dev',funAnswers:p.funAnswers.map(x=>1-x)})))),key(r));
@@ -28,6 +29,11 @@ const fixture=(name,roleValue)=>({...base,name,answers:W.questions.map(q=>q.dim<
 const rolePairs=W.pairing([fixture('A',1),fixture('B',1),fixture('C',4),fixture('D',4)]);
 assert.deepEqual(key(rolePairs),[['A','C'],['B','D']]);
 assert.equal(rolePairs.totalCriticalCount,0);
-assert(rolePairs.pairs.every(p=>p.selection.rhythmScore===100&&p.selection.roleContrastScore===100));
-assert.equal(W.workshopFit(fixture('A',1),fixture('B',1)).roleContrastScore,0);
+assert(rolePairs.pairs.every(p=>p.selection.roleComplement&&p.selection.hasComplement));
+assert.equal(W.workshopFit(fixture('A',1),fixture('B',1)).roleComplement,false);
+// Complementary coverage must win even when identical partners offer closer communication.
+const contrastFixture=[fixture('A',1),fixture('B',1),fixture('C',4),fixture('D',4)].map((p,i)=>({...p,answers:W.questions.map(q=>[1,2,4].includes(q.dim)?(i<2?1:4):p.answers[q.id])}));
+assert.equal(W.pairing(contrastFixture).roleComplementPairs,2);
+assert(W.pairing(contrastFixture).pairs.every(p=>p.selection.roleComplement));
+assert(Number.isSafeInteger(W.pairing(people(100,100)).totalSelectionUtility));
 console.log('Passed: disjoint reciprocal pairs, exhaustive optimum for 12, deterministic ties/order, even groups 2–100, odd refusal, role/fun exclusion, previous-release WM9 codec and pairing export/story.');

@@ -33,7 +33,7 @@ assert(!mate.app.innerHTML.includes('유사도 85%'));
 assert(mate.app.innerHTML.includes('평균을 같은 비중으로 비교'));
 assert(mate.app.innerHTML.includes('about-results.html'));
 vm.runInContext('showMatch(host.people[0])',mate.context);
-assert(mate.app.innerHTML.includes('협업 리듬 유사도'));assert(mate.app.innerHTML.includes('다섯 질문 중'));
+assert(mate.app.innerHTML.includes('왜 두 사람이 오늘의 짝꿍인가요?'));assert(mate.app.innerHTML.includes('다섯 질문 중'));
 vm.runInContext("showMatch(host.people[0],W.recommendations(host.people[0],host.people).leastCompatible[0].person.name,'friction')",mate.context);
 assert(mate.app.innerHTML.includes('가장 안 맞는 메이트'));
 assert(mate.app.innerHTML.includes('협업 예고편'));

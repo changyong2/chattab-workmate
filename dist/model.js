@@ -100,16 +100,15 @@
   }
   function answerLabel(q,value){return root.WorkmateAnswers.optionsFor(q).find(o=>o.id===value)?.text||'이전 설문의 응답';}
   function demoPeople(){const seeds=[['모모',[1,2,3,1,3,2,1,1]],['루카',[1,2,3,1,3,2,4,4]],['누리',[4,4,1,4,2,4,4,4]],['도담',[4,4,1,4,2,4,1,1]],['보리',[2,1,4,2,4,2,1,3]],['유자',[2,1,4,2,4,2,4,1]]];return seeds.map(([name,values],i)=>({name,role:['pm','dev','design'][i%3],scale:9,funAnswers:[i%2,Math.floor(i/2)%2,(i+1)%2,Math.floor(i/3)%2,i%2,(i+1)%2],socialAnswers:{island:i%4,matePreference:i%4,leaveWork:(i+1)%4},answers:questions.map(q=>Math.min(4,values[q.dim]+((q.id+i*2)%11===0?1:0)))}));}
-  const pairingPolicy={id:'rhythm-role-v2',rhythmWeights:[1,2,2,1,2,1],weights:{rhythm:75,roleContrast:20,preference:5},criticalAxes:[1,2,4],criticalGap:1.5};
+  const pairingPolicy={id:'complement-first-v3',contributionAxes:[0,3,5,6,7],primaryAxes:[6,7],coordinationAxes:[1,2,4],criticalGap:1.5};
   function selectionFromSums(a,b,pa,pb){
     const gaps=a.map((v,i)=>Math.abs(v-b[i]));
-    const rhythmDistance=gaps.slice(0,6).reduce((s,g,i)=>s+g*pairingPolicy.rhythmWeights[i],0);
-    const roleDistance=gaps[6]+gaps[7],distance=gaps.reduce((s,g)=>s+g,0);
-    const preference=[pa,pb].reduce((s,p)=>s+(p===1?distance:72-distance),0);
-    const criticalAxes=pairingPolicy.criticalAxes.filter(i=>gaps[i]>=5);
-    // Exact integer representation of 75% rhythm + 20% role contrast + 5% preference.
-    const units=400*(81-rhythmDistance)+480*roleDistance+15*preference;
-    return {policy:pairingPolicy.id,score:Math.round(units/432),units,rhythmScore:Math.round((81-rhythmDistance)/81*100),roleContrastScore:Math.round(roleDistance/18*100),preferenceScore:Math.round(preference/144*100),criticalCount:criticalAxes.length,criticalAxes:criticalAxes.map(i=>dimensions[i].name)};
+    const direction=v=>v<=6?0:v>=9?1:null;
+    const complementaryAxes=pairingPolicy.contributionAxes.filter(i=>direction(a[i])!==null&&direction(b[i])!==null&&direction(a[i])!==direction(b[i]));
+    const criticalAxes=pairingPolicy.coordinationAxes.filter(i=>gaps[i]>=5);
+    const coordinationUnits=27-pairingPolicy.coordinationAxes.reduce((s,i)=>s+gaps[i],0);
+    const distance=gaps.reduce((s,g)=>s+g,0),preferenceUnits=[pa,pb].reduce((s,p)=>s+(p===1?distance:72-distance),0);
+    return {policy:pairingPolicy.id,roleComplement:complementaryAxes.some(i=>i>=6),hasComplement:!!complementaryAxes.length,complementaryAxes,coordinationUnits,preferenceUnits,coordinationScore:Math.round(coordinationUnits/27*100),criticalCount:criticalAxes.length,criticalAxes:criticalAxes.map(i=>dimensions[i].name)};
   }
   function workshopFit(a,b){
     const sums=p=>dimensions.map((_,d)=>questions.filter(q=>q.dim===d).reduce((s,q)=>s+p.answers[q.id],0));
@@ -122,13 +121,15 @@
     const names=ordered.map(p=>p.name.normalize('NFKC').toLocaleLowerCase());
     if(new Set(names).size!==names.length)throw Error('서로 다른 닉네임으로 등록해주세요.');
     const signature=JSON.stringify(ordered.map(p=>[p.name,p.answers,p.socialAnswers.matePreference]));
-    function materialize(result){return {status:result.status,method:result.method,policy:pairingPolicy.id,totalSelectionUtility:result.totalSelectionUtility,totalCriticalCount:result.indices.reduce((s,[i,j])=>s+fits[i][j].criticalCount,0),pairs:result.indices.map(([i,j])=>({members:[ordered[i],ordered[j]],...match(ordered[i],ordered[j]),selection:fits[i][j]})),unpaired:result.status==='ready'?[]:ordered};}
+    function materialize(result){return {status:result.status,method:result.method,policy:pairingPolicy.id,totalSelectionUtility:result.totalSelectionUtility,roleComplementPairs:result.indices.filter(([i,j])=>fits[i][j].roleComplement).length,complementaryPairs:result.indices.filter(([i,j])=>fits[i][j].hasComplement).length,totalCriticalCount:result.indices.reduce((s,[i,j])=>s+fits[i][j].criticalCount,0),pairs:result.indices.map(([i,j])=>({members:[ordered[i],ordered[j]],...match(ordered[i],ordered[j]),selection:fits[i][j]})),unpaired:result.status==='ready'?[]:ordered};}
     // Axis sums keep all comparisons in exact integer units (0..72).
     const sums=ordered.map(p=>dimensions.map((_,d)=>questions.filter(q=>q.dim===d).reduce((n,q)=>n+p.answers[q.id],0)));
     const fits=ordered.map((p,i)=>ordered.map((q,j)=>i===j?null:selectionFromSums(sums[i],sums[j],p.socialAnswers.matePreference,q.socialAnswers.matePreference)));
-    // A single additional critical mismatch must outweigh every possible score gain.
-    const criticalPenalty=ordered.length/2*43200+1;
-    function weight(i,j){return fits[i][j].units-fits[i][j].criticalCount*criticalPenalty;}
+    // Lexicographic priorities, encoded in safe exact integers for at most 100 people:
+    // role/stage coverage > any contribution coverage > fewer coordination risks >
+    // coordination closeness > declared preference. No similarity can displace coverage.
+    const pairs=ordered.length/2,preferenceBase=pairs*144+1,criticalBase=(pairs*27+1)*preferenceBase,contributionBase=(pairs*3+1)*criticalBase,roleBase=(pairs+1)*contributionBase;
+    function weight(i,j){const f=fits[i][j];return +f.roleComplement*roleBase + +f.hasComplement*contributionBase-f.criticalCount*criticalBase+f.coordinationUnits*preferenceBase+f.preferenceUnits;}
     if(pairingCache?.signature===signature)return materialize(pairingCache.result);
     let result;
     if(ordered.length<2||ordered.length%2){result={status:ordered.length<2?'insufficient':'needs-even-count',method:null,indices:[],totalSelectionUtility:null};}

@@ -155,14 +155,18 @@
     story.basis=W.questions.filter(q=>q.dim===copy.focus).sort((a,b)=>Math.abs(person.answers[b.id]-other.answers[b.id])-Math.abs(person.answers[a.id]-other.answers[a.id])||a.id-b.id).slice(0,1).flatMap(q=>[person,other].map(p=>{const actual=W.questionFor(q,p.role);return {name:p.name,number:q.surveyNumber,text:A.optionsFor(actual).find(o=>o.id===p.answers[q.id]).text};}));
     if(options.mode==='paired'){
       const fit=W.workshopFit(person,other),a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
-      const near=a.slice(0,6).map((d,i)=>({i,name:d.name,gap:Math.abs(d.mean-b[i].mean)})).sort((x,y)=>x.gap-y.gap||[1,2,4].includes(y.i)-[1,2,4].includes(x.i)||x.i-y.i).slice(0,2);
-      const roleOpposite=[6,7].filter(i=>a[i].direction!=='mixed'&&b[i].direction!=='mixed'&&a[i].direction!==b[i].direction);
-      const reasons=[`두 사람은 ${near.map(d=>'‘'+d.name+'’').join(' · ')}에서 가까운 응답을 보였어요. ${fit.criticalCount?'다만 '+fit.criticalAxes.join(' · ')+'에는 큰 차이가 남아 있어 아래 조율할 장면도 함께 봐야 해요.':'소통 방식·공유 주기·피드백 시점 세 관점에 큰 평균 차이가 없어서, 함께 진행하며 맞춰야 할 부담을 먼저 줄이는 기준에 들어맞아요.'}`,
-        roleOpposite.length?`역할 쪽에서는 ${roleOpposite.map(i=>'‘'+a[i].name+'’').join(' · ')}의 선호 방향이 달라요. ${roleOpposite.map(i=>person.name+'님은 ‘'+a[i].label+'’, '+other.name+'님은 ‘'+b[i].label+'’').join(' / ')} 쪽이에요. 함께 일할 때 서로 다른 구간에 관심을 보탤 여지를 본 것이고, 어느 쪽의 능력이 더 낫다는 뜻은 아니에요.`:'역할과 작업 단계에서는 양쪽이 뚜렷하게 반대인 조합은 아니에요. 이 둘을 억지로 보완형이라 부르기보다, 협업 리듬이 가까운 점에 무게를 둔 편성이에요. 같은 선호나 상황별 선택이 있으니 자동으로 역할이 나뉠 거라고 기대하지는 않아요.'];
-      story.reading.unshift({heading:'왜 두 사람이 오늘의 짝꿍인가요?',paragraphs:reasons});
-      story.selection={score:fit.score,rhythmScore:fit.rhythmScore,roleContrastScore:fit.roleContrastScore};
-      story.paragraphs=[person.name+'님과 '+other.name+'님은 협업 리듬을 우선하고 역할 선호의 차이를 함께 고려해 편성한 오늘의 1:1 짝꿍이에요. 전원이 한 번씩 들어가는 전체 편성이므로 개인별 최고 점수 상대와 다를 수 있어요.'];
-      story.method='이번 워크숍의 편성 규칙이에요. 소통·공유 주기·피드백 평균 차이가 1.5점 이상인 관점의 총수를 먼저 최소화해요. 그다음 협업 리듬 75%, 역할 선호 차이 20%, 두 사람의 31번 선호 5%를 반영한 전체 합계를 높여요. 협업 리듬 6개 중 소통·공유·피드백은 나머지보다 두 배로 반영해요. 20명까지 모든 편성을 비교하고, 그보다 많으면 근사 편성이에요. 역할 차이는 역량 보완의 증거가 아니며 이 기준은 검증된 궁합 공식이 아니에요. 직군·재미 질문·업무생활 응답은 편성에 쓰지 않아요.';
+      const contributionLabels={0:['맥락을 먼저 읽는 접근','작게 실행해 확인하는 접근'],3:['전체 순서를 세우는 접근','다음 단계부터 조정하는 접근'],5:['조건을 먼저 검증하는 접근','작게 시범 적용하는 접근'],6:['구조와 맥락을 정리하는 역할','아이디어와 가능성을 넓히는 역할'],7:['있는 안을 채우고 마무리하는 구간','첫 초안을 열고 탐색하는 구간']};
+      const paragraphs=fit.complementaryAxes.map(i=>{
+        const side=d=>d.direction==='left'?0:1;
+        const role=i>=6?'역할·작업 단계':'일을 풀어가는 접근';
+        return `${role}에서 ${person.name}님은 ‘${contributionLabels[i][side(a[i])]}’, ${other.name}님은 ‘${contributionLabels[i][side(b[i])]}’ 쪽을 선호했어요. ${i===7?'한 사람이 첫 안을 꺼내면 다른 사람이 그 안의 빈칸과 완성도를 살펴보는 분담을 시도할 수 있는 조합이에요.':i===6?'한 사람이 선택지를 넓히는 동안 다른 사람이 사용자 문제와 근거를 묶어, 발산과 수렴을 번갈아 보탤 수 있는 조합이에요.':i===5?'바꿔도 되는 조건을 살펴보는 일과 실제로 작게 시험해 결과를 가져오는 일에 서로 다른 관심을 보탤 수 있어요.':i===0?'자료에서 맥락을 가져오는 일과 작은 예시를 만들어 가정을 확인하는 일을 나눠볼 수 있어요.':'과제 전체의 순서를 잡는 일과 해본 결과에 맞춰 다음 단계를 고르는 일을 함께 가져갈 수 있어요.'}`;
+      });
+      if(!paragraphs.length)paragraphs.push('이번 응답에서는 다섯 기여 관점에 뚜렷하게 반대인 선호가 없어요. 전원을 중복 없이 편성하는 조건에서 남은 조합이며 상호보완형이라고 단정하지 않았어요.');
+      paragraphs.push(fit.criticalCount?'소통·공유·피드백에서는 '+fit.criticalAxes.join(' · ')+'에 큰 차이가 남아 있어, 일을 나누는 것과 별개로 함께 확인할 방식도 이야기할 필요가 있어요.':'기여 방식은 다르지만 소통·공유·피드백 세 관점에는 큰 평균 차이가 남지 않은 조합이에요. 서로 다른 일을 보태면서 진행을 맞출 여지를 함께 봤어요.');
+      const reason={heading:'왜 두 사람이 오늘의 짝꿍인가요?',paragraphs};
+      story.reading=[reason,story.reading[2],story.reading[1],{...story.reading[0],heading:'함께 진행할 때 통할 부분'}];
+      story.paragraphs=[person.name+'님과 '+other.name+'님은 서로 다른 업무 기여를 보탤 가능성을 우선해 편성한 오늘의 1:1 짝꿍이에요. 역할·단계의 보완이 있는 쌍을 최대한 많이 만들고, 그 안에서 소통 부담을 줄이는 전체 편성이에요.'];
+      story.method='상호보완 우선 편성이에요. 먼저 구조 정리–아이디어 확장 또는 마무리–첫 초안의 선호 방향이 반대인 쌍의 수를 최대화해요. 다음은 맥락 분석–작은 실행, 전체 계획–단계 조정, 사전 검증–시범 적용까지 포함해 서로 다른 기여가 있는 쌍의 수를 최대화해요. 그 조건 안에서 소통·공유·피드백의 큰 차이를 줄이고, 같은 점수일 때 진행 호흡과 31번 선호를 봐요. 모든 관점을 최대한 다르게 만드는 방식은 아니에요. 상황별 응답을 임의의 반대 역할로 바꾸지 않아요. 20명까지 전체 편성을 비교하며, 그보다 많으면 근사 편성이에요. 선호 차이를 분담의 실마리로 읽은 것이며 실제 역량이나 협업 성과가 검증됐다는 뜻은 아니에요.';
     }
     story.analysisNotes=story.paragraphs;
     story.paragraphs=copy.paragraphs;

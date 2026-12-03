@@ -30,7 +30,7 @@ assert(publicReading.includes('mate-long-reading'));
 assert(publicReading.includes('이번 퀵기획'));
 assert(!publicReading.includes('이 장면이 나온 실제 선택'));
 const oppositeReading=S.mate(p,{...p,name:'다온',answers:Array(24).fill(4)},W,A,P,{mode:'paired'}).reading;
-assert(oppositeReading[1].paragraphs[0].includes('같은 방향으로 뚜렷하게 기운 관점은 없어요'));
+assert(oppositeReading[3].paragraphs[0].includes('같은 방향으로 뚜렷하게 기운 관점은 없어요'));
 assert(oppositeReading[2].paragraphs.length>=2);
 const mixedReading=S.mate(varied,{...varied,name:'혼합'},W,A,P).reading;
 assert(mixedReading[0].paragraphs[0].includes('고정된 작업 방식으로 묶기는 어려워요'));
