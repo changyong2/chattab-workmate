@@ -209,7 +209,7 @@
     const facts=`‘${focus.a.name}’에서 ${p.name}님은 ‘${focus.a.label}’, ${o.name}님은 ‘${focus.b.label}’로 답했어요. ${focus.gap<1e-9?'이 축의 평균은 같지만 개별 상황의 답과 이유까지 같다는 뜻은 아니에요.':opposite?'양쪽 방향이 뚜렷하게 달라 어느 쪽을 먼저 쓸지 맞춰볼 수 있어요.':relation>=3?'상황별 선택이 포함돼 있어 두 사람을 정반대 성향으로 붙이지 않았어요.':'같은 방향 안에서도 평균의 간격이 있어, 편한 방식이 완전히 같다고 단정하지 않았어요.'}`;
     let title=card[0],variantId=`work-${i}-${Mate.relations[relation]}`,comparisonId=null,paragraphs=[card[1],facts],nextMove=card[2];
     let chapter={heading:friction?'이 조합의 마찰을 줄일 약속':mode==='different'?'다른 선택을 함께 써볼 장면':'닮아서 편한 만큼, 같이 놓치지 않을 것',
-      body:friction?(m.rhythmGap<1e-9?'업무 리듬 여섯 축의 평균 차이는 없어요. 가장 안 맞는 후보를 따로 선정할 차이는 없으므로, 이 장면은 서로 편한 방식을 확인할 대화로 봐주세요.':`업무 리듬 여섯 축 중 차이가 큰 ‘${focus.a.name}’를 먼저 봤어요. ${facts}`):mode==='different'?(opposite?Types.pair[i].different:relation>=3?'한쪽 또는 두 사람의 답이 상황에 따라 달랐어요. 역할을 반대로 고정하기보다 실제로 고른 상황을 보면서 이번 과제의 방식을 정해보세요.':'다른 관점 후보여도 모든 축이 반대인 건 아니에요. 이 장면에서는 닮은 선택을 함께 보고, 다른 축의 차이는 아래 실제 비교에서 확인해보세요.'):(sameDirection?Types.pair[i].same[ia]:'유사형 후보는 여덟 축 전체를 비교해 고른 동료예요. 이 장면에 상황별 선택이나 차이가 있다면, 닮은 조합이라는 이유로 서로의 다음 행동까지 같다고 기대하지는 말아주세요.'),prompt:nextMove};
+      body:friction?(m.rhythmGap<1e-9?'업무 리듬 여섯 축의 평균 차이는 없어요. 가장 안 맞는 후보를 따로 선정할 차이는 없으므로, 이 장면은 서로 편한 방식을 확인할 대화로 봐주세요.':`업무 리듬 여섯 축 중 차이가 큰 ‘${focus.a.name}’를 먼저 봤어요. ${facts}`):mode==='different'?(opposite?Types.pair[i].different:relation>=3?'한쪽 또는 두 사람의 답이 상황에 따라 달랐어요. 역할을 반대로 고정하기보다 실제로 고른 상황을 보면서 이번 과제의 방식을 정해보세요.':'다른 관점 후보여도 모든 축이 반대인 건 아니에요. 이 장면에서는 닮은 선택을 함께 보고, 다른 축의 차이는 아래 실제 비교에서 확인해보세요.'):(sameDirection?Types.pair[i].same[ia]:'여덟 축의 실제 선택을 함께 비교해요. 이 장면에 상황별 선택이나 차이가 있다면 서로의 다음 행동까지 같다고 기대하지는 말아주세요.'),prompt:nextMove};
     const cue=(friction||mode==='different'?common.find(x=>x.a.dim!==i):differences.find(x=>x.a.dim!==i))||axes.filter(x=>x.a.dim!==i&&x.gap>1e-9).sort((x,y)=>y.gap-x.gap||x.a.dim-y.a.dim)[0]||common.find(x=>x.a.dim!==i);
     let secondaryFocus=cue?.a.dim??null;
     let secondaryChapter=cue?{heading:cue.a.direction!=='mixed'&&cue.a.direction===cue.b.direction?'이 조합의 또 다른 공통점':'첫 장면과 함께 볼 또 다른 차이',body:`‘${cue.a.name}’에서 ${p.name}님은 ‘${cue.a.label}’, ${o.name}님은 ‘${cue.b.label}’로 답했어요. ${cue.a.direction!=='mixed'&&cue.a.direction===cue.b.direction?'이 공통점도 함께 보면 두 사람을 차이가 큰 장면 하나로만 소개하지 않을 수 있어요.':'대표 장면 하나만으로 설명되지 않는 부분이에요. 한 가지 궁합 별명보다 실제로 어떤 상황에서 선택이 갈렸는지 함께 봐주세요.'}`}:null;
@@ -234,7 +234,7 @@
     }else if(opposite)art.caption=`왼쪽: ${ia===0?p.name:o.name}님 · 오른쪽: ${ia===1?p.name:o.name}님`;
     else if(sameDirection)art.portraits=[{side:ia,name:p.name},{side:ib,name:o.name}];
     else art.caption=`${p.name}님: ${focus.a.label} · ${o.name}님: ${focus.b.label}. 상황별 응답을 한쪽 인물로 고정하지 않았어요.`;
-    const modeName=fun?'텔레파시':friction?'업무 리듬 조율 중':mode==='different'?'다른 관점 나누기':'유사형 메이트';
+    const modeName=mode==='paired'?'오늘의 1:1 짝꿍':fun?'텔레파시':friction?'업무 리듬 조율 중':mode==='different'?'다른 관점 나누기':'유사형 메이트';
     return {typeId:variantId,variantId,comparisonId,relation:Mate.relations[relation],chapter,secondaryFocus,secondaryChapter,title,illustration:art,acknowledgement:null,axis:i,direction:focus.a.direction,
       quote:fun?(m.funSame===0?'다른 답을 고른 이유부터 들어볼까요?':m.funSame===5?'선택은 전부 같은데, 떠올린 장면도 같을까요?':'같은 답의 이유도, 다른 답의 이유도 궁금해요.'):friction?'방식이 다른 만큼, 약속 한 줄부터 맞춰봐요.':relation>=3?'이번에는 어떻게 할지, 먼저 물어볼게요.':mode==='different'?'같은 목표에 각자의 출발점을 가져왔어요.':'익숙한 방식이 두 개, 미리 맞출 약속은 하나.',
       tags:fun?[modeName,m.funSame+'개 같은 선택',shape===2?'충전 방식은 각자 취향':shape===0?'조용히 각자 충전':'카페 수다로 충전']:[modeName,Mate.relationNames[relation]],paragraphs,

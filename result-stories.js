@@ -90,6 +90,7 @@
     story.typeId=copy.typeId;
     story.variantId=copy.variantId;story.comparisonId=copy.comparisonId;
     story.basis=W.questions.filter(q=>q.dim===copy.focus).sort((a,b)=>Math.abs(person.answers[b.id]-other.answers[b.id])-Math.abs(person.answers[a.id]-other.answers[a.id])||a.id-b.id).slice(0,1).flatMap(q=>[person,other].map(p=>{const actual=W.questionFor(q,p.role);return {name:p.name,number:q.surveyNumber,text:A.optionsFor(actual).find(o=>o.id===p.answers[q.id]).text};}));
+    if(options.mode==='paired'){const pref=W.socialQuestions.find(q=>q.id==='matePreference');story.paragraphs=[person.name+'님과 '+other.name+'님은 전원 중복 없이 편성한 오늘의 1:1 짝꿍이에요. 두 사람의 선호를 함께 반영하므로 개인별 추천 1위와 다를 수 있어요.',person.name+': '+pref.options[person.socialAnswers.matePreference]+' / '+other.name+': '+pref.options[other.socialAnswers.matePreference]+'. 상황별·미정은 유사형 기준을 적용해요. 직군과 재미 질문은 편성 점수에 쓰지 않아요.'];story.method='8개 축 차이의 합을 바탕으로 유사 선호는 유사도를, 다른 성향 선호는 차이를 높게 반영해요. 두 사람 점수를 같은 비중으로 더하고 전원이 한 번씩만 들어가게 편성해요. 20명까지 전체 조합의 합계 최대, 22명부터 두 쌍 교환으로 개선해요. 동점은 닉네임 순서로 결정하며 협업 성과를 보장하지 않아요.';}
     story.analysisNotes=story.paragraphs;
     story.paragraphs=copy.paragraphs;
     story.sections=story.sections.map(section=>section.table?{...section,collapsed:true}:section);
