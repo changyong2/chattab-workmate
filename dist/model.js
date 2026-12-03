@@ -100,19 +100,20 @@
   }
   function answerLabel(q,value){return root.WorkmateAnswers.optionsFor(q).find(o=>o.id===value)?.text||'이전 설문의 응답';}
   function demoPeople(){const seeds=[['모모',[1,2,3,1,3,2,1,1]],['루카',[1,2,3,1,3,2,4,4]],['누리',[4,4,1,4,2,4,4,4]],['도담',[4,4,1,4,2,4,1,1]],['보리',[2,1,4,2,4,2,1,3]],['유자',[2,1,4,2,4,2,4,1]]];return seeds.map(([name,values],i)=>({name,role:['pm','dev','design'][i%3],scale:9,funAnswers:[i%2,Math.floor(i/2)%2,(i+1)%2,Math.floor(i/3)%2,i%2,(i+1)%2],socialAnswers:{island:i%4,matePreference:i%4,leaveWork:(i+1)%4},answers:questions.map(q=>Math.min(4,values[q.dim]+((q.id+i*2)%11===0?1:0)))}));}
-  const pairingPolicy={id:'complement-first-v3',contributionAxes:[0,3,5,6,7],primaryAxes:[6,7],coordinationAxes:[1,2,4],criticalGap:1.5};
-  function selectionFromSums(a,b,pa,pb){
+  const pairingPolicy={id:'item-complement-v4',contributionAxes:[0,3,5,6,7],primaryAxes:[6,7],coordinationAxes:[1,2,4],minimumOpposingSituations:2,itemDifference:2};
+  function selectionFromSums(a,b,pa,pb,personA,personB){
     const gaps=a.map((v,i)=>Math.abs(v-b[i]));
     const direction=v=>v<=6?0:v>=9?1:null;
-    const complementaryAxes=pairingPolicy.contributionAxes.filter(i=>direction(a[i])!==null&&direction(b[i])!==null&&direction(a[i])!==direction(b[i]));
-    const criticalAxes=pairingPolicy.coordinationAxes.filter(i=>gaps[i]>=5);
-    const coordinationUnits=27-pairingPolicy.coordinationAxes.reduce((s,i)=>s+gaps[i],0);
+    const complementaryAxes=pairingPolicy.contributionAxes.filter(i=>direction(a[i])!==null&&direction(b[i])!==null&&direction(a[i])!==direction(b[i])&&questions.filter(q=>q.dim===i&&(personA.answers[q.id]<=2)!==(personB.answers[q.id]<=2)).length>=2);
+    const coordinationQuestions=questions.filter(q=>pairingPolicy.coordinationAxes.includes(q.dim)),itemGaps=coordinationQuestions.map(q=>Math.abs(personA.answers[q.id]-personB.answers[q.id]));
+    const criticalQuestions=coordinationQuestions.filter((q,i)=>itemGaps[i]>=2),criticalAxes=[...new Set(criticalQuestions.map(q=>q.dim))];
+    const coordinationUnits=27-itemGaps.reduce((s,g)=>s+g,0);
     const distance=gaps.reduce((s,g)=>s+g,0),preferenceUnits=[pa,pb].reduce((s,p)=>s+(p===1?distance:72-distance),0);
-    return {policy:pairingPolicy.id,roleComplement:complementaryAxes.some(i=>i>=6),hasComplement:!!complementaryAxes.length,complementaryAxes,coordinationUnits,preferenceUnits,coordinationScore:Math.round(coordinationUnits/27*100),criticalCount:criticalAxes.length,criticalAxes:criticalAxes.map(i=>dimensions[i].name)};
+    return {policy:pairingPolicy.id,roleComplement:complementaryAxes.some(i=>i>=6),hasComplement:!!complementaryAxes.length,complementaryAxes,coordinationUnits,preferenceUnits,coordinationScore:Math.round(coordinationUnits/27*100),criticalCount:criticalQuestions.length,criticalQuestions:criticalQuestions.map(q=>q.surveyNumber),criticalAxes:criticalAxes.map(i=>dimensions[i].name)};
   }
   function workshopFit(a,b){
     const sums=p=>dimensions.map((_,d)=>questions.filter(q=>q.dim===d).reduce((s,q)=>s+p.answers[q.id],0));
-    return selectionFromSums(sums(a),sums(b),a.socialAnswers.matePreference,b.socialAnswers.matePreference);
+    return selectionFromSums(sums(a),sums(b),a.socialAnswers.matePreference,b.socialAnswers.matePreference,a,b);
   }
   let pairingCache=null;
   function pairing(people){
@@ -124,11 +125,11 @@
     function materialize(result){return {status:result.status,method:result.method,policy:pairingPolicy.id,totalSelectionUtility:result.totalSelectionUtility,roleComplementPairs:result.indices.filter(([i,j])=>fits[i][j].roleComplement).length,complementaryPairs:result.indices.filter(([i,j])=>fits[i][j].hasComplement).length,totalCriticalCount:result.indices.reduce((s,[i,j])=>s+fits[i][j].criticalCount,0),pairs:result.indices.map(([i,j])=>({members:[ordered[i],ordered[j]],...match(ordered[i],ordered[j]),selection:fits[i][j]})),unpaired:result.status==='ready'?[]:ordered};}
     // Axis sums keep all comparisons in exact integer units (0..72).
     const sums=ordered.map(p=>dimensions.map((_,d)=>questions.filter(q=>q.dim===d).reduce((n,q)=>n+p.answers[q.id],0)));
-    const fits=ordered.map((p,i)=>ordered.map((q,j)=>i===j?null:selectionFromSums(sums[i],sums[j],p.socialAnswers.matePreference,q.socialAnswers.matePreference)));
+    const fits=ordered.map((p,i)=>ordered.map((q,j)=>i===j?null:selectionFromSums(sums[i],sums[j],p.socialAnswers.matePreference,q.socialAnswers.matePreference,p,q)));
     // Lexicographic priorities, encoded in safe exact integers for at most 100 people:
     // role/stage coverage > any contribution coverage > fewer coordination risks >
     // coordination closeness > declared preference. No similarity can displace coverage.
-    const pairs=ordered.length/2,preferenceBase=pairs*144+1,criticalBase=(pairs*27+1)*preferenceBase,contributionBase=(pairs*3+1)*criticalBase,roleBase=(pairs+1)*contributionBase;
+    const pairs=ordered.length/2,preferenceBase=pairs*144+1,criticalBase=(pairs*27+1)*preferenceBase,contributionBase=(pairs*9+1)*criticalBase,roleBase=(pairs+1)*contributionBase;
     function weight(i,j){const f=fits[i][j];return +f.roleComplement*roleBase + +f.hasComplement*contributionBase-f.criticalCount*criticalBase+f.coordinationUnits*preferenceBase+f.preferenceUnits;}
     if(pairingCache?.signature===signature)return materialize(pairingCache.result);
     let result;

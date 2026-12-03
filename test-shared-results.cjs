@@ -4,18 +4,20 @@ const people=W.demoPeople().flatMap(p=>[p,{...p,name:p.name+'2'}]);
 const life=X.demoResponses().map((p,i)=>({...p,id:'anonymous-test-'+i,answers:{...p.answers,lifeComment:'PRIVATE_COMMENT_SENTINEL',comment:'PRIVATE_COMMENT_SENTINEL',newLifeOther:'PRIVATE_OTHER_SENTINEL'}}));
 const mates=people.map(W.encode).join('\n'),codes=life.map(X.encode).join('\n');
 const {html,data}=build(mates,codes,'2026-12-04');
-assert.equal(data.policy,'complement-first-v3');assert.equal(data.roleComplementPairs,W.pairing(people).roleComplementPairs);assert.equal(data.complementaryPairs,W.pairing(people).complementaryPairs);assert.equal(data.pairs.length,6);assert.equal(new Set(data.pairs.flatMap(p=>p.names)).size,12);
+assert.equal(data.audit.checked,10395);assert(data.audit.verified);assert(data.audit.equallyRanked>=1);assert.equal(data.policy,'item-complement-v4');assert.equal(data.roleComplementPairs,W.pairing(people).roleComplementPairs);assert.equal(data.complementaryPairs,W.pairing(people).complementaryPairs);assert.equal(data.pairs.length,6);assert.equal(new Set(data.pairs.flatMap(p=>p.names)).size,12);
 for(const m of data.members){
   assert.equal(m.assigned.name,W.assignedMate(people.find(p=>p.name===m.name),people).person.name);
   assert.equal(data.members.find(p=>p.name===m.assigned.name).assigned.name,m.name);
   assert.deepEqual(Object.keys(m).sort(),['assigned','groups','name']);
   assert(!m.assigned.story.includes('mate-evidence'));
   assert(m.assigned.story.includes('mate-long-reading'));
-  assert(m.assigned.story.includes('이번 퀵기획'));
-  assert(m.assigned.story.includes('왜 두 사람이 오늘의 짝꿍인가요?'));
+  assert(m.assigned.story.includes('같은 테이블에 앉으면'));
+  assert(m.assigned.story.includes('둘을 붙인 이유는요'));
   assert(m.assigned.selection);
   assert.deepEqual(m.assigned.selection.complementaryAxes,W.workshopFit(people.find(p=>p.name===m.name),people.find(p=>p.name===m.assigned.name)).complementaryAxes);
-  assert(m.assigned.story.length>2000);
+  if(m.assigned.selection.complementaryAxes.length)assert(m.assigned.story.includes('mate-proof'));
+  assert(!m.assigned.story.includes('역할·작업 단계에서'));
+  assert(!m.assigned.story.includes('큰 평균 차이'));
 }
 for(const forbidden of ['WM9.','WL4.','PRIVATE_COMMENT_SENTINEL','PRIVATE_OTHER_SENTINEL','anonymous-test-','"answers":','"socialAnswers":','"funAnswers":','"extraAnswers":','"role":'])assert(!html.includes(forbidden),forbidden);
 assert(html.includes('temperature-number'));assert(html.includes('생활 룰별 유지·변경 균형'));

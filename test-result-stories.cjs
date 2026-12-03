@@ -21,17 +21,18 @@ const escaped=S.html({title:'<script>',paragraphs:['<img>']},s=>s.replace(/</g,'
 assert(!escaped.includes('<script>'));assert(!escaped.includes('<img>'));
 console.log('Passed: grounded personal/mate narratives, mixed profiles, unknown/zero/tied-priority handling, exact life change counts and escaped narrative text.');
 
-// Rich public readings must survive sharing without exposing item answers.
+// Public descriptions show selection counts without inventing evidence for mixed/equal pairs.
 const pairStory=S.mate(p,{...p,name:'나래'},W,A,P,{mode:'paired'});
-assert.equal(pairStory.reading.length,4);
-assert(pairStory.reading[2].paragraphs[0].includes('평균이 모두 같아요'));
-const publicReading=S.html({...pairStory,basis:[],sections:[],analysisNotes:[]},String).split('<details class="mate-evidence">')[0];
-assert(publicReading.includes('mate-long-reading'));
-assert(publicReading.includes('이번 퀵기획'));
+assert.equal(pairStory.proof,null);
+assert(pairStory.paragraphs[0].length>20);
+const oppositeStory=S.mate(p,{...p,name:'다온',answers:Array(24).fill(4)},W,A,P,{mode:'paired'});
+assert.equal(oppositeStory.reading.length,2);
+assert(oppositeStory.proof.people.every(p=>p.count===3&&p.total===3));
+const publicReading=S.html({...oppositeStory,basis:[],sections:[],analysisNotes:[]},String).split('<details class="mate-evidence">')[0];
+assert(publicReading.includes('mate-proof'));
+assert(publicReading.includes('3개 중 3개'));
+assert(publicReading.includes('둘을 붙인 이유는요'));assert(oppositeStory.proof.opposingCount>=2);
 assert(!publicReading.includes('이 장면이 나온 실제 선택'));
-const oppositeReading=S.mate(p,{...p,name:'다온',answers:Array(24).fill(4)},W,A,P,{mode:'paired'}).reading;
-assert(oppositeReading[3].paragraphs[0].includes('같은 방향으로 뚜렷하게 기운 관점은 없어요'));
-assert(oppositeReading[2].paragraphs.length>=2);
-const mixedReading=S.mate(varied,{...varied,name:'혼합'},W,A,P).reading;
-assert(mixedReading[0].paragraphs[0].includes('고정된 작업 방식으로 묶기는 어려워요'));
-console.log('Passed: multi-axis public mate readings, equal/opposite/mixed guards and shared narrative without item evidence.');
+const mixedStory=S.mate(varied,{...varied,name:'혼합'},W,A,P,{mode:'paired'});
+assert.equal(mixedStory.proof,null);
+console.log('Passed: easy paired readings, visible counted evidence, equal/mixed guards, no invented item evidence.');

@@ -11,7 +11,7 @@ const key=result=>result.pairs.map(p=>p.members.map(x=>x.name));
 function complete(ps){const r=W.pairing(ps);assert.equal(r.status,'ready');assert.equal(r.pairs.length,ps.length/2);assert.equal(new Set(r.pairs.flatMap(p=>p.members.map(x=>x.name))).size,ps.length);for(const p of ps){const other=W.assignedMate(p,ps).person;assert.notEqual(other.name,p.name);assert.equal(W.assignedMate(other,ps).person.name,p.name);}assert.deepEqual(key(W.pairing([...ps].reverse())),key(r));return r;}
 const ps=people(12,42),r=complete(ps);
 // Independent exhaustive oracle: all 10,395 ways to pair 12 people.
-function edge(a,b){const sum=(p,i)=>W.questions.filter(q=>q.dim===i).reduce((s,q)=>s+p.answers[q.id],0),aa=W.dimensions.map((_,i)=>sum(a,i)),bb=W.dimensions.map((_,i)=>sum(b,i)),g=aa.map((v,i)=>Math.abs(v-bb[i])),side=v=>v<=6?0:v>=9?1:null,op=[0,3,5,6,7].filter(i=>side(aa[i])!==null&&side(bb[i])!==null&&side(aa[i])!==side(bb[i])),distance=g.reduce((s,v)=>s+v,0);return [+op.some(i=>i>=6),+!!op.length,-[1,2,4].filter(i=>g[i]>=5).length,27-[1,2,4].reduce((s,i)=>s+g[i],0),[a,b].reduce((s,p)=>s+(p.socialAnswers.matePreference===1?distance:72-distance),0)];}
+function edge(a,b){const sum=(p,i)=>W.questions.filter(q=>q.dim===i).reduce((s,q)=>s+p.answers[q.id],0),aa=W.dimensions.map((_,i)=>sum(a,i)),bb=W.dimensions.map((_,i)=>sum(b,i)),g=aa.map((v,i)=>Math.abs(v-bb[i])),side=v=>v<=6?0:v>=9?1:null,op=[0,3,5,6,7].filter(i=>side(aa[i])!==null&&side(bb[i])!==null&&side(aa[i])!==side(bb[i])&&W.questions.filter(q=>q.dim===i&&(a.answers[q.id]<=2)!==(b.answers[q.id]<=2)).length>=2),distance=g.reduce((s,v)=>s+v,0);return [+op.some(i=>i>=6),+!!op.length,-W.questions.filter(q=>[1,2,4].includes(q.dim)&&Math.abs(a.answers[q.id]-b.answers[q.id])>=2).length,27-W.questions.filter(q=>[1,2,4].includes(q.dim)).reduce((s,q)=>s+Math.abs(a.answers[q.id]-b.answers[q.id]),0),[a,b].reduce((s,p)=>s+(p.socialAnswers.matePreference===1?distance:72-distance),0)];}
 const add=(a,b)=>a.map((v,i)=>v+b[i]),greater=(a,b)=>a.some((v,i)=>v>b[i]&&a.slice(0,i).every((v,k)=>v===b[k]));
 function brute(xs){if(!xs.length)return [0,0,0,0,0];let best=null;for(let j=1;j<xs.length;j++){const v=add(edge(xs[0],xs[j]),brute(xs.slice(1).filter((_,i)=>i!==j-1)));if(!best||greater(v,best))best=v;}return best;}
 assert.deepEqual(r.pairs.reduce((v,p)=>add(v,edge(...p.members)),[0,0,0,0,0]),brute(ps));
@@ -37,3 +37,11 @@ assert.equal(W.pairing(contrastFixture).roleComplementPairs,2);
 assert(W.pairing(contrastFixture).pairs.every(p=>p.selection.roleComplement));
 assert(Number.isSafeInteger(W.pairing(people(100,100)).totalSelectionUtility));
 console.log('Passed: disjoint reciprocal pairs, exhaustive optimum for 12, deterministic ties/order, even groups 2–100, odd refusal, role/fun exclusion, previous-release WM9 codec and pairing export/story.');
+
+// Equal averages can hide opposite decisions in the same communication scenario.
+const patterned=(name,values)=>({...base,name,answers:W.questions.map(q=>[1,2,4].includes(q.dim)?values[Math.floor(q.id/8)]:2)});
+const ca=patterned('CA',[1,4,1]),cb=patterned('CB',[4,1,1]);
+assert.equal(W.match(ca,cb).rhythmGap,0);assert.equal(W.workshopFit(ca,cb).criticalCount,6);
+const onlyOne=(name,values)=>({...base,name,answers:W.questions.map(q=>q.dim===7?values[Math.floor(q.id/8)]:2)});
+assert(!W.workshopFit(onlyOne('A',[1,1,4]),onlyOne('B',[1,4,4])).complementaryAxes.includes(7));
+console.log('Passed: item-level coordination catches average cancellation; one opposite answer cannot establish complementarity.');
