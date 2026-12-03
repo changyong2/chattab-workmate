@@ -79,11 +79,74 @@
       {heading:'재미 선택으로 보는 텔레파시',body:`9·18·28·29·30번 다섯 질문 중 ${m.funSame}개가 같아 ${m.telepathyRate}% 일치해요. 업무 응답 유사도에는 더하지 않았어요. 27·32번은 재미 별명, 44번은 듣고 싶은 말로 따로 보여줘요.`,evidence:W.telepathyIds.slice(0,2).map(id=>{const q=W.funQuestions[id];return source(q,[person,other].map(p=>({name:p.name,text:q.options[p.funAnswers[id]]})));})}
     ],method:'직군 자체, 재미 별명, 44번의 한마디, 팀 업무·생활 응답은 업무 점수에 반영하지 않아요. 추천은 서로를 독점 배정하는 방식이 아니며 동률 후보를 함께 표시해요.'};
   }
+  function mateReading(person,other,W,A,profile,focus){
+    const a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
+    const rows=a.map((x,i)=>({i,a:x,b:b[i],gap:Math.abs(x.mean-b[i].mean)}));
+    const same=rows.filter(r=>r.a.direction!=='mixed'&&r.a.direction===r.b.direction).sort((x,y)=>(y.a.strength+y.b.strength)-(x.a.strength+x.b.strength)||x.i-y.i);
+    const fact=r=>`‘${r.a.name}’에서 ${person.name}님에게는 ‘${r.a.label}’, ${other.name}님에게는 ‘${r.b.label}’ 선택이 드러나요.`;
+    const gains=[
+      ['새 과제를 받으면 둘 다 바로 첫 안을 내기보다, 왜 이 일을 하는지부터 이해하려는 쪽이에요. 배경을 묻는 시간이 길어져도 상대가 뜸을 들인다고 느끼기보다는 함께 출발선을 살펴볼 여지가 있어요.','말로만 돌던 아이디어를 작은 예시로 꺼내놓는 쪽에서 호흡이 맞을 수 있어요. “설명은 하면서 하고, 일단 하나 보자”가 통하면 백지 앞에 머무는 시간은 짧아질 법해요.'],
+      ['생각을 먼저 적어 전하는 쪽이라 상대가 읽고 정리할 시간을 기다리는 일이 덜 낯설 수 있어요. 회의가 끝나고 뒤늦게 도착한 긴 메시지도 대화가 이어지는 방식으로 받아들일 여지가 있어요.','정답 같은 문장으로 다듬기 전에 질문을 주고받으며 생각을 푸는 쪽이에요. 처음에는 어설펐던 설명이 대화 중에 구체화되는 장면에서 서로의 말문을 열어주기 쉬울 수 있어요.'],
+      ['질문을 모아 한 번에 맞추는 쪽이라, 한동안 조용하다고 곧바로 진행이 멈췄다고 여기지는 않을 수 있어요. 각자 집중한 뒤 정해둔 시점에 깊게 이야기하는 호흡이 어울려요.','작은 변화와 막힌 지점을 짧게 자주 나누는 쪽이에요. “이것만 잠깐 볼까요?”가 끼어들기보다 진행 과정의 일부로 받아들여지면, 서로 다른 방향으로 오래 달릴 가능성을 줄일 수 있어요.'],
+      ['목표만 듣고 흩어지기보다 순서와 일정이 보일 때 편한 둘이에요. 누가 무엇을 언제까지 할지 펼쳐놓는 시간이 불필요한 준비처럼 느껴지지 않아, 같은 지도를 보고 출발하기 좋을 수 있어요.','먼 일까지 확정하기보다 지금 할 한 걸음부터 고르는 쪽이에요. 새 조건이 나오면 처음 계획을 지키는 데 매달리기보다 다음 행동을 바꾸는 대화가 비교적 자연스러울 수 있어요.'],
+      ['어느 정도 다듬은 뒤 보여주고 싶은 쪽이라, 아직 말끔하지 않은 안을 설명해야 하는 부담을 서로 이해할 여지가 있어요. 첫 공개에서는 각자가 혼자 고민한 흔적을 함께 살펴보는 장면이 어울려요.','거친 초안을 중간에 내놓고 함께 고치는 쪽이에요. 지워질 선과 아직 빈칸인 문장을 완성품으로 오해하지 않으면, 피드백이 검수보다 작업 자체에 가까워질 수 있어요.'],
+      ['되돌릴 수 있는 변경이어도 필요한 조건부터 확인하는 쪽이에요. “잠깐, 영향받는 데 없을까요?”가 추진을 막는 말보다 함께 빠진 곳을 찾는 말로 통할 수 있어요.','작게 시험하고 나온 반응을 보며 고르는 쪽이에요. 긴 찬반 토론보다 제한된 범위에서 직접 본 결과가 생겼을 때 대화가 빨라질 수 있어요.'],
+      ['의견이 많아지면 주제를 묶거나 빠진 조건을 찾는 역할에 끌리는 둘이에요. 말이 여기저기로 뻗을 때 논점과 빈칸을 다시 보이게 하는 쪽에서 손이 함께 움직일 수 있어요.','이미 나온 안을 정리하기보다 다른 사례와 새로운 가능성을 보태는 역할에 끌리는 둘이에요. 한 가지 답으로 굳기 전에 선택지를 더 펼쳐놓는 순간에 서로의 생각을 자극할 수 있어요.'],
+      ['새로운 첫 장보다 있는 안을 채우고 다듬는 구간을 선호해요. 다른 사람은 다 됐다고 지나갈 때 남은 예외와 디테일을 다시 보는 쪽에서 관심사가 겹칠 수 있어요.','아직 없는 첫 안을 만들거나 낯선 방식을 탐색하는 구간을 선호해요. 시작할 사람이 없어 비어 있던 자리에 각자의 작은 시도가 먼저 올라올 수 있어요.']
+    ];
+    const blind=[
+      ['같이 읽는 것이 편한 만큼 자료를 더 모으는 일 자체가 진척처럼 느껴질 여지도 있어요.','시작이 빠른 것과 같은 문제를 이해한 것은 별개라, 서로 다른 문제의 예시를 만들고 있을 여지는 남아요.'],
+      ['잘 쓴 메시지 두 개가 오가도 같은 단어를 다르게 이해한 채 지나갈 수는 있어요.','대화가 잘 풀렸다는 느낌과 무엇을 결정했는지가 같지는 않아, 각자 다른 결론을 들고 나올 여지는 있어요.'],
+      ['중간의 작은 변화를 말하지 않아도 된다고 서로 짐작하면, 다음 점검에서야 달라진 전제를 발견할 수 있어요.','서로 물어보기 쉬운 만큼 집중이 자주 끊기는 피로를 둘 다 눈치채지 못할 여지도 있어요.'],
+      ['일정표가 단단해도 아직 모르는 조건은 남아 있어, 계획을 채운 것만으로 불확실성이 사라지지는 않아요.','다음 한 걸음은 빨리 정해져도 멀리 있는 의존성과 마감은 한동안 빈칸으로 남을 수 있어요.'],
+      ['서로 배려하며 기다리다 보면 방향이 다른 걸 첫 공개 뒤에 알게 될 수도 있어요.','의견이 오가기 쉬운 만큼 “지금도 바꿔도 되는 안인지”의 경계는 흐려질 수 있어요.'],
+      ['확인할 항목이 서로 늘어나면, 작은 변경도 준비가 긴 일이 될 수 있어요.','둘 다 작다고 생각한 실험이라도 그 영향까지 작다는 뜻은 아니에요.'],
+      ['정리본은 선명해져도 아직 나오지 않은 다른 선택지를 만드는 일은 뒤로 밀릴 수 있어요.','선택지는 늘어도 무엇을 버리고 하나를 고를지는 늦게 남을 수 있어요.'],
+      ['다듬을 대상이 없을 때 첫 안을 누가 열지 잠시 눈치를 볼 수 있어요.','첫 안을 여는 재미 뒤에 남는 예외 처리와 마지막 손질은 서로 상대가 할 거라 생각할 여지가 있어요.']
+    ];
+    const scenes=[
+      '한쪽이 배경을 읽는 동안 다른 쪽에는 작은 예시를 돌리는 것이 문제를 이해하는 방법일 수 있어요. 같은 “착수 중”이라도 먼저 눈에 보이는 산출물이 달라지는 장면이에요.',
+      '한쪽은 이야기하며 생각을 완성하고, 다른 쪽은 읽거나 적어본 뒤 말을 보태고 싶을 수 있어요. 대화 중 조용한 시간이 곧 의견이 없다는 뜻은 아니고, 먼저 말을 꺼냈다고 결론까지 정했다는 뜻도 아닐 수 있어요.',
+      '한쪽의 “바로 물어보면 금방인데”가 다른 쪽에는 집중을 끊는 알림이 될 수 있어요. 반대로 질문을 모아두는 시간은 답을 기다리는 쪽에 길게 느껴질 수 있어요.',
+      '한쪽이 전체 순서가 보여야 출발하기 편할 때, 다른 쪽은 아직 모르는 일을 미리 채우는 데 답답함을 느낄 수 있어요. 서로 계획이 있고 없는 차이보다, 지금 확정하고 싶은 범위의 차이에 가까워요.',
+      '한쪽은 의견을 받으려고 꺼낸 초안인데 다른 쪽에는 아직 검토하기 어려운 상태일 수 있어요. 반대로 충분히 정리한 안을 건넸을 때는 상대가 “방향부터 같이 생각하고 싶었는데”라고 느낄 여지가 있어요.',
+      '한쪽의 “조건부터 보자”가 다른 쪽에는 시험을 미루는 일처럼, “작게 해보자”는 제안이 반대쪽에는 확인을 건너뛰는 일처럼 들릴 수 있어요. 두 사람이 우선 확인하고 싶은 재료가 다른 장면이에요.',
+      '한쪽이 나온 의견을 묶기 시작할 때 다른 쪽은 아직 없던 대안을 더 보태고 싶을 수 있어요. 논의를 닫으려는 순간과 조금 더 열고 싶은 순간이 엇갈릴 수 있어요.',
+      '한쪽은 지금 있는 안의 빈칸을 채우고 싶고, 다른 쪽은 아직 없는 첫 안을 여는 구간에 끌릴 수 있어요. 같은 일을 맡아도 먼저 손대고 싶은 부분이 달라 보이는 장면이에요.'
+    ];
+    const situational=[
+      '일의 낯선 정도에 따라 자료를 먼저 볼 때와 작게 손대볼 때가 섞여 있어요. 상대가 늘 같은 출발 방식을 고를 거라 예상하면 이번에는 첫 행동이 다르게 보일 수 있어요.',
+      '글과 대화 중 한 가지 방식에 고정되지 않은 응답이 포함돼 있어요. 이번 이야기에 미리 읽을 시간이 필요한지, 말하면서 풀고 싶은지에 따라 대화의 출발이 달라질 수 있어요.',
+      '확인할 일을 모을 때와 바로 나눌 때가 섞여 있어요. 평소에 자주 이야기했다고 오늘의 침묵을 이상하게 여기거나, 한 번 바로 답했다고 늘 즉답을 기대하면 서로의 속도를 잘못 읽을 수 있어요.',
+      '얼마나 멀리 계획할지에 상황별 선택이 포함돼 있어요. 같은 사람도 낯선 일에서는 전체 순서를, 익숙한 일에서는 다음 한 단계만 보고 싶을 수 있어요. 늘 촘촘하거나 늘 유연한 역할로 고정할 수는 없어요.',
+      '초안을 일찍 보여줄 때와 조금 다듬고 보여줄 때가 섞여 있어요. 지난번에 쉽게 공유한 동료도 이번에는 혼자 정리할 시간이 필요할 수 있어, 첫 공개 시점을 한 번의 인상으로 예상하기는 어려워요.',
+      '조건을 확인할 때와 직접 시험할 때가 섞여 있어요. 지난번 도입에 적극적이었다고 이번 변경도 같은 속도로 받아들이리라 기대하면, 서로 조심스러워진 이유를 놓칠 수 있어요.',
+      '정리와 새로운 관점 중 어떤 일을 보태고 싶은지 상황별 선택이 포함돼 있어요. 지난 회의에서 정리하던 사람이 이번에는 대안을 더 꺼낼 수 있어, 늘 같은 역할을 맡을 거라는 기대와 달라질 수 있어요.',
+      '있는 안을 다듬을 때와 새 초안을 열 때가 섞여 있어요. 먼저 손댄 작업만으로 그 사람이 모든 과제에서 같은 구간을 맡고 싶어 한다고 정하기는 어려워요.'
+    ];
+    const sceneFor=r=>r.a.direction==='mixed'||r.b.direction==='mixed'?situational[r.i]:scenes[r.i];
+    const chosen=[...same.filter(r=>r.i<6&&r.i!==focus),...same.filter(r=>r.i<6&&r.i===focus),...same.filter(r=>r.i>=6&&r.i!==focus),...same.filter(r=>r.i>=6&&r.i===focus)].slice(0,2);
+    const common=chosen.length?chosen.map(r=>{const side=r.a.direction==='left'?0:1;return `${fact(r)} ${gains[r.i][side]} ${blind[r.i][side]}`;}):['두 사람 모두 같은 방향으로 뚜렷하게 기운 관점은 없어요. 평균이 가까운 항목이 있어도 상황마다 고른 행동이 섞였을 수 있어, 두 사람을 한 가지 고정된 작업 방식으로 묶기는 어려워요.'];
+    const diff=[...rows].sort((x,y)=>y.gap-x.gap||x.i-y.i)[0];
+    let contrast;
+    if(diff.gap<1e-9)contrast=['여덟 관점의 평균이 모두 같아요. 이번 응답에서는 크게 갈리는 관점을 골라낼 수 없어 억지로 반대 역할을 만들지 않았어요. 다만 평균이 같아도 세 상황에서 각각 고른 답이나 그 이유는 다를 수 있어요.'];
+    else if(diff.gap<1)contrast=[`${fact(diff)} 가장 간격이 큰 관점도 1점 미만이라 두 사람을 정반대로 설명할 정도의 차이는 아니에요. 닮은 방식 안에서도 지금 얼마나 준비하고, 언제 상대를 끼워 넣을지가 조금씩 다를 여지는 있어요.`];
+    else if(diff.a.direction!=='mixed'&&diff.a.direction===diff.b.direction)contrast=[`${fact(diff)} 같은 방향 안에서도 기울기의 크기는 달라요. ${blind[diff.i][diff.a.direction==='left'?0:1]} 상대도 같은 쪽을 골랐다고 해서 그 방식을 원하는 정도까지 같다고 볼 수는 없어요.`];
+    else contrast=[`${fact(diff)} ${diff.a.direction==='mixed'||diff.b.direction==='mixed'?'상황별 선택이 포함돼 있으니 매번 반대 행동을 한다는 뜻은 아니에요. ':diff.a.direction===diff.b.direction?'같은 쪽으로 읽히지만 그 기울기의 크기는 달라요. ':''}${sceneFor(diff)}`];
+    // A second substantial rhythm gap should not disappear behind a role preference.
+    const second=rows.filter(r=>r.i!==diff.i&&r.i<6&&r.gap>=1).sort((x,y)=>y.gap-x.gap||x.i-y.i)[0];
+    if(second)contrast.push(`${fact(second)} ${second.a.direction!=='mixed'&&second.a.direction===second.b.direction?'같은 방향 안에서 선호의 정도가 달라요. '+blind[second.i][second.a.direction==='left'?0:1]:sceneFor(second)}`);
+    const role=rows[6],phase=rows[7],mixed=r=>r.a.direction==='mixed'||r.b.direction==='mixed';
+    const roles=mixed(role)?'논의에서 맡고 싶은 역할에는 상황별 선택이 포함돼 있어요. 한 사람을 정리 담당, 다른 사람을 아이디어 담당으로 고정하기보다 이번 아이템에서 어느 역할이 먼저 필요한지에 따라 움직일 여지가 있는 조합이에요.':role.a.direction!==role.b.direction?`${person.name}님은 ${role.a.label}, ${other.name}님은 ${role.b.label} 쪽에 끌렸어요. 퀵기획에서는 선택지를 넓히는 장면과 사용자·사업자 가치의 빈칸을 찾아 묶는 장면에 각자 관심을 보탤 수 있겠어요. 이 선호를 곧바로 실력 차이나 고정 담당으로 읽지는 않아요.`:role.a.direction==='left'?'둘 다 구조와 맥락을 정리하는 역할에 끌려요. 퀵기획에서 사용자 문제와 사업자 가치가 빠진 곳을 함께 살펴보는 쪽은 관심사가 맞을 수 있어요. 대신 후보를 너무 일찍 한 안으로 묶으면 아직 해보지 않은 접근은 덜 펼쳐질 수 있어요.':'둘 다 가능성과 아이디어를 넓히는 역할에 끌려요. 퀵기획 초반에는 “그럼 이런 것도 가능하지 않을까”가 이어질 수 있어요. 아이템이 많아지는 속도에 비해 누구의 어떤 문제를 해결할지 한 줄로 좁히는 순간은 늦게 올 수도 있어요.';
+    const phases=mixed(phase)?'작업 단계 선호에는 상황별 선택도 있어, 처음부터 끝까지 누가 어디를 맡을지 이 결과만으로 정할 수는 없어요.':phase.a.direction!==phase.b.direction?`${person.name}님은 ‘${phase.a.label}’, ${other.name}님은 ‘${phase.b.label}’ 구간을 선호해요. 첫 안을 여는 일과 나온 안의 빠진 부분을 채우는 일에 서로 다르게 끌릴 수 있어요. 둘이 필요한 구간이 달라질 여지는 있지만, 저절로 역할 분담이 완성된다는 뜻은 아니에요.`:phase.a.direction==='right'?'작업 단계는 둘 다 첫 시도와 출발 쪽이에요. 첫 콘셉트 두 개가 나오는 건 반가운 장면이지만, 발표 시간이 가까워졌을 때 하나를 남기고 근거를 채우는 구간까지 같은 속도로 즐겁지는 않을 수 있어요.':'작업 단계는 둘 다 마무리와 완성 쪽이에요. 후보가 정해지고 나면 빠진 근거를 채우는 일에 관심이 겹칠 수 있지만, 첫 아이템을 고르는 단계에서는 아직 없는 초안을 기다리는 시간이 생길 수도 있어요.';
+    return [{heading:chosen.length?'함께하면 호흡이 맞을 대목':'하나의 닮은꼴로 묶기 어려운 둘',paragraphs:common},{heading:diff.gap>=1?'같은 일을 해도 기대가 갈릴 순간':'닮았다고 생략하기 쉬운 부분',paragraphs:contrast},{heading:'이번 퀵기획에서 두 사람이 한 팀이 되면',paragraphs:[roles,phases]}];
+  }
   function mate(person,other,W,A,profile,options={}){
     const story=mateBase(person,other,W,A,profile,options),copy=Flair.pair(person,other,W,A,profile,options.mode);
     story.title=copy.title;
     story.character=copy;
     story.kind='mate';
+    story.reading=options.mode==='telepathy'?[]:mateReading(person,other,W,A,profile,copy.focus);
     story.illustration=copy.illustration;
     story.acknowledgement=copy.acknowledgement;
     story.scene=copy.scene;
@@ -197,8 +260,9 @@
     if(story.kind==='mate'){
       const cover=`<div class="character-cover ${story.illustration?'with-editorial-art':'copy-cover'}">${story.illustration?artHtml(story.illustration,esc):''}<div class="character-heading"><div class="character-tags">${[...new Set(character.tags)].map(tag=>`<span>${esc(tag)}</span>`).join('')}</div><h2>${esc(story.title)}</h2></div></div>`;
       const basis=`<div class="result-basis"><p>이 장면이 나온 실제 선택</p>${story.basis.map(answer=>`<blockquote><b>${esc(answer.name)} · ${answer.number}번</b><span>“${esc(answer.text)}”</span></blockquote>`).join('')}</div>`;
+      const reading=story.reading?.length?`<div class="mate-long-reading">${story.reading.map(section=>`<article><h3>${esc(section.heading)}</h3>${section.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}</article>`).join('')}</div>`:'';
       const dialogue=story.scene?`<section class="work-preview"><p class="story-label">${esc(story.scene.label||'응답으로 그려본 협업 예고편 · 가상 대화')}</p><h3>${esc(story.scene.title)}</h3><div class="preview-dialogue">${story.scene.lines.map(line=>`<div><b>${esc(line.name)}</b><p>${esc(line.text)}</p></div>`).join('')}</div></section>`:'';
-      return `<section class="result-story character-story mate-story" aria-label="${esc(label)}"><p class="story-label">${esc(label)}</p>${cover}<div class="story-paragraphs mate-reading"><p>${esc(story.paragraphs[0])}</p></div>${dialogue}<details class="mate-evidence"><summary>내 답변과 해설 근거 보기</summary>${basis}${story.paragraphs.slice(1).map(p=>`<p class="micro">${esc(p)}</p>`).join('')}<div class="story-chapters">${story.sections.filter(section=>section.evidence?.length||section.table).map(section=>chapter({...section,prompt:null})).join('')}</div>${story.analysisNotes?`<div class="result-calculation">${story.analysisNotes.map(note=>`<p>${esc(note)}</p>`).join('')}</div>`:''}<p class="story-method">${esc(story.method||'')}</p></details></section>`;
+      return `<section class="result-story character-story mate-story" aria-label="${esc(label)}"><p class="story-label">${esc(label)}</p>${cover}<div class="story-paragraphs mate-reading"><p>${esc(story.paragraphs[0])}</p></div>${reading}${dialogue}<details class="mate-evidence"><summary>내 답변과 해설 근거 보기</summary>${basis}${story.paragraphs.slice(1).map(p=>`<p class="micro">${esc(p)}</p>`).join('')}<div class="story-chapters">${story.sections.filter(section=>section.evidence?.length||section.table).map(section=>chapter({...section,prompt:null})).join('')}</div>${story.analysisNotes?`<div class="result-calculation">${story.analysisNotes.map(note=>`<p>${esc(note)}</p>`).join('')}</div>`:''}<p class="story-method">${esc(story.method||'')}</p></details></section>`;
     }
     return `<section class="result-story ${character?'character-story':''}" aria-label="${esc(label)}"><p class="story-label">${esc(label)}</p>${character?`<div class="character-cover ${story.illustration?'with-editorial-art':'copy-cover'}">${story.illustration?artHtml(story.illustration,esc):''}<div class="character-heading"><div class="character-tags">${[...new Set(character.tags)].map(tag=>`<span>${esc(tag)}</span>`).join('')}</div><h2>${esc(story.title)}</h2><p class="character-quote">“${esc(character.quote)}”</p></div></div>`:`<h2>${esc(story.title)}</h2>`}<div class="story-paragraphs">${(story.intro||story.paragraphs).map(p=>`<p>${esc(p)}</p>`).join('')}</div>${story.acknowledgement?`<aside class="result-care"><span>이 선택 뒤에는</span><p>${esc(story.acknowledgement)}</p></aside>`:''}${story.basis?`<section class="result-basis"><p>이 장면이 나온 실제 선택</p>${story.basis.map(answer=>`<blockquote><b>${esc(answer.name)} · ${answer.number}번</b><span>“${esc(answer.text)}”</span></blockquote>`).join('')}</section>`:''}${story.scene?`<section class="work-preview"><p class="story-label">${esc(story.scene.label||'응답으로 그려본 협업 예고편 · 가상 대화')}</p><h3>${esc(story.scene.title)}</h3><div class="preview-dialogue">${story.scene.lines.map(line=>`<div><b>${esc(line.name)}</b><p>${esc(line.text)}</p></div>`).join('')}</div></section>`:''}${story.sections?`<div class="story-chapters">${story.sections.map(chapter).join('')}</div>`:''}${story.analysisNotes?`<details class="result-calculation"><summary>선정 이유와 응답 수치 더 보기</summary>${story.analysisNotes.map(note=>`<p>${esc(note)}</p>`).join('')}</details>`:''}${story.method?`<p class="story-method">${esc(story.method)}</p>`:''}</section>`;
   }
