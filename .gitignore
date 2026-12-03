@@ -34,3 +34,5 @@
 !/art-prompts.txt
 
 !/dist/assets/*.jpg
+
+!/test-pairing.cjs

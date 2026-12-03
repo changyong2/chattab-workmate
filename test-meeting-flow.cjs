@@ -45,6 +45,18 @@ const telepathyRate=vm.runInContext('W.recommendations(host.people[0],host.peopl
 assert(mate.app.innerHTML.includes(`<b>${telepathyRate}<small>%</small></b>재미 선택 일치율`));
 assert(mate.app.innerHTML.includes('다섯 질문의 실제 취향 비교'));
 const old={'wm-participant-v5':JSON.stringify({...p,answers:Array(48).fill(1),scale:5})};
+const twelve=W.demoPeople().flatMap((p,i)=>[p,{...p,name:p.name+'2',socialAnswers:{...p.socialAnswers,matePreference:(i+1)%4}}]);
+const stored={'wm-host-v6':JSON.stringify({expected:12,people:twelve,sealed:true,sample:false})};
+const paired=browserContext('host','#results',stored);
+assert(paired.app.innerHTML.includes('전체 6쌍 보기'));
+const assigned=W.assignedMate(twelve[0],twelve).person;
+vm.runInContext('showMatch(host.people[0])',paired.context);
+assert(paired.app.innerHTML.includes(`<h1>${twelve[0].name}님과 ${assigned.name}님</h1>`));
+assert(paired.app.innerHTML.includes('오늘의 1:1 짝꿍'));
+assert(paired.app.innerHTML.includes('짝꿍과 별도로 보는 응답 비교'));
+assert.equal(JSON.parse(stored['wm-host-v6']).people.length,12);
+const odd=browserContext('host','#results',{'wm-host-v6':JSON.stringify({expected:11,people:twelve.slice(0,11),sealed:true,sample:false})});
+assert.equal(vm.runInContext('ready()',odd.context),false);
 browserContext('', '#survey',old);assert(old['wm-participant-v5']);
 const prior={...p,scale:8,page:4,funAnswers:[1,0,1,0]};
 const old40Storage={'wm-participant-v8':JSON.stringify(prior)};
