@@ -36,3 +36,6 @@
 !/dist/assets/*.jpg
 
 !/test-pairing.cjs
+
+!/build-shared-results.cjs
+!/test-shared-results.cjs
