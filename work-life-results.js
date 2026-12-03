@@ -30,7 +30,7 @@
   }
   function render(){
     if(!n){
-      app.innerHTML=`<section class="page wide"><div class="eyebrow">WORK & LIFE</div><h1>우리의 업무·생활 방식</h1><p class="sub">만족도의 균형과 유지·변경 의견을 함께 살펴봐요.</p><section class="panel"><h2>아직 수집한 결과가 없어요</h2><p class="note-text">주최자 페이지에서 WL4 코드를 등록하면 실제 결과를 볼 수 있어요. 가상 응답으로도 미리 볼 수 있어요.</p><a class="btn primary" href="?sample=1">가상 응답 12명으로 미리보기</a></section></section>`;return;
+      app.innerHTML=`<section class="page wide"><div class="eyebrow">WORK & LIFE</div><h1>우리의 업무·생활 방식</h1><p class="sub">만족도의 균형과 유지·변경 의견을 함께 살펴봐요.</p><section class="panel"><h2>공유된 12명 결과를 바로 볼 수 있어요</h2><p class="note-text">아래 링크는 다른 기기에서도 코드 등록 없이 열 수 있어요.</p><a class="btn primary" href="shared-results.html#team">12명 업무·생활 공유 결과 보기</a><h3>이 브라우저에서 별도로 취합하려면</h3><p class="note-text">주최자 페이지에서 WL4 코드를 등록하면 실제 결과를 볼 수 있어요. 가상 응답으로도 미리 볼 수 있어요.</p><a class="btn primary" href="?sample=1">가상 응답 12명으로 미리보기</a></section></section>`;return;
     }
     const priorities=[...life].sort((a,b)=>(b.counts[1]+b.counts[2])-(a.counts[1]+a.counts[2]));
     const preserve=[...life].sort((a,b)=>b.counts[0]-a.counts[0]);
