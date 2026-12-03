@@ -100,6 +100,21 @@
   }
   function answerLabel(q,value){return root.WorkmateAnswers.optionsFor(q).find(o=>o.id===value)?.text||'이전 설문의 응답';}
   function demoPeople(){const seeds=[['모모',[1,2,3,1,3,2,1,1]],['루카',[1,2,3,1,3,2,4,4]],['누리',[4,4,1,4,2,4,4,4]],['도담',[4,4,1,4,2,4,1,1]],['보리',[2,1,4,2,4,2,1,3]],['유자',[2,1,4,2,4,2,4,1]]];return seeds.map(([name,values],i)=>({name,role:['pm','dev','design'][i%3],scale:9,funAnswers:[i%2,Math.floor(i/2)%2,(i+1)%2,Math.floor(i/3)%2,i%2,(i+1)%2],socialAnswers:{island:i%4,matePreference:i%4,leaveWork:(i+1)%4},answers:questions.map(q=>Math.min(4,values[q.dim]+((q.id+i*2)%11===0?1:0)))}));}
+  const pairingPolicy={id:'rhythm-role-v2',rhythmWeights:[1,2,2,1,2,1],weights:{rhythm:75,roleContrast:20,preference:5},criticalAxes:[1,2,4],criticalGap:1.5};
+  function selectionFromSums(a,b,pa,pb){
+    const gaps=a.map((v,i)=>Math.abs(v-b[i]));
+    const rhythmDistance=gaps.slice(0,6).reduce((s,g,i)=>s+g*pairingPolicy.rhythmWeights[i],0);
+    const roleDistance=gaps[6]+gaps[7],distance=gaps.reduce((s,g)=>s+g,0);
+    const preference=[pa,pb].reduce((s,p)=>s+(p===1?distance:72-distance),0);
+    const criticalAxes=pairingPolicy.criticalAxes.filter(i=>gaps[i]>=5);
+    // Exact integer representation of 75% rhythm + 20% role contrast + 5% preference.
+    const units=400*(81-rhythmDistance)+480*roleDistance+15*preference;
+    return {policy:pairingPolicy.id,score:Math.round(units/432),units,rhythmScore:Math.round((81-rhythmDistance)/81*100),roleContrastScore:Math.round(roleDistance/18*100),preferenceScore:Math.round(preference/144*100),criticalCount:criticalAxes.length,criticalAxes:criticalAxes.map(i=>dimensions[i].name)};
+  }
+  function workshopFit(a,b){
+    const sums=p=>dimensions.map((_,d)=>questions.filter(q=>q.dim===d).reduce((s,q)=>s+p.answers[q.id],0));
+    return selectionFromSums(sums(a),sums(b),a.socialAnswers.matePreference,b.socialAnswers.matePreference);
+  }
   let pairingCache=null;
   function pairing(people){
     if(!Array.isArray(people)||!people.every(validProfile))throw Error('완성된 메이트 응답이 필요해요.');
@@ -107,28 +122,31 @@
     const names=ordered.map(p=>p.name.normalize('NFKC').toLocaleLowerCase());
     if(new Set(names).size!==names.length)throw Error('서로 다른 닉네임으로 등록해주세요.');
     const signature=JSON.stringify(ordered.map(p=>[p.name,p.answers,p.socialAnswers.matePreference]));
-    function materialize(result){return {status:result.status,method:result.method,totalPreferenceScore:result.totalPreferenceScore,pairs:result.indices.map(([i,j])=>({members:[ordered[i],ordered[j]],...match(ordered[i],ordered[j]),preferenceScore:weight(i,j)/144*100})),unpaired:result.status==='ready'?[]:ordered};}
+    function materialize(result){return {status:result.status,method:result.method,policy:pairingPolicy.id,totalSelectionUtility:result.totalSelectionUtility,totalCriticalCount:result.indices.reduce((s,[i,j])=>s+fits[i][j].criticalCount,0),pairs:result.indices.map(([i,j])=>({members:[ordered[i],ordered[j]],...match(ordered[i],ordered[j]),selection:fits[i][j]})),unpaired:result.status==='ready'?[]:ordered};}
     // Axis sums keep all comparisons in exact integer units (0..72).
     const sums=ordered.map(p=>dimensions.map((_,d)=>questions.filter(q=>q.dim===d).reduce((n,q)=>n+p.answers[q.id],0)));
-    function weight(i,j){const distance=sums[i].reduce((n,v,d)=>n+Math.abs(v-sums[j][d]),0);return [i,j].reduce((n,k)=>n+(ordered[k].socialAnswers.matePreference===1?distance:72-distance),0);}
+    const fits=ordered.map((p,i)=>ordered.map((q,j)=>i===j?null:selectionFromSums(sums[i],sums[j],p.socialAnswers.matePreference,q.socialAnswers.matePreference)));
+    // A single additional critical mismatch must outweigh every possible score gain.
+    const criticalPenalty=ordered.length/2*43200+1;
+    function weight(i,j){return fits[i][j].units-fits[i][j].criticalCount*criticalPenalty;}
     if(pairingCache?.signature===signature)return materialize(pairingCache.result);
     let result;
-    if(ordered.length<2||ordered.length%2){result={status:ordered.length<2?'insufficient':'needs-even-count',method:null,indices:[],totalPreferenceScore:null};}
+    if(ordered.length<2||ordered.length%2){result={status:ordered.length<2?'insufficient':'needs-even-count',method:null,indices:[],totalSelectionUtility:null};}
     else if(ordered.length<=20){
       const n=ordered.length,memo=new Map([[0,0]]),choices=new Map();
       function solve(mask){if(memo.has(mask))return memo.get(mask);let i=0;while(!(mask&(1<<i)))i++;const rest=mask^(1<<i);let best=-Infinity,bestJ=-1;for(let j=i+1;j<n;j++){if(!(rest&(1<<j)))continue;const score=weight(i,j)+solve(rest^(1<<j));if(score>best){best=score;bestJ=j;}}memo.set(mask,best);choices.set(mask,[i,bestJ]);return best;}
       let mask=(1<<n)-1;const total=solve(mask),indices=[];while(mask){const [i,j]=choices.get(mask);indices.push([i,j]);mask^=(1<<i)|(1<<j);}
-      result={status:'ready',method:'exact',indices,totalPreferenceScore:total};
+      result={status:'ready',method:'exact',indices,totalSelectionUtility:total};
     }else{
       // Large groups still receive disjoint pairs; do not claim a global optimum.
       const remaining=new Set(ordered.map((_,i)=>i)),indices=[];
       while(remaining.size){let best=null;for(const i of remaining)for(const j of remaining)if(i<j){const score=weight(i,j);if(!best||score>best.score)best={i,j,score};}indices.push([best.i,best.j]);remaining.delete(best.i);remaining.delete(best.j);}
       let changed=true;while(changed){changed=false;for(let a=0;a<indices.length;a++)for(let b=a+1;b<indices.length;b++){const [i,j]=indices[a],[k,l]=indices[b],old=weight(i,j)+weight(k,l),alternatives=[[[i,k],[j,l]],[[i,l],[j,k]]];for(const alt of alternatives){if(weight(...alt[0])+weight(...alt[1])>old){indices[a]=alt[0];indices[b]=alt[1];changed=true;break;}}}}
-      indices.forEach(p=>p.sort((a,b)=>a-b));indices.sort((a,b)=>a[0]-b[0]);result={status:'ready',method:'improved-greedy',indices,totalPreferenceScore:indices.reduce((n,p)=>n+weight(...p),0)};
+      indices.forEach(p=>p.sort((a,b)=>a-b));indices.sort((a,b)=>a[0]-b[0]);result={status:'ready',method:'improved-greedy',indices,totalSelectionUtility:indices.reduce((n,p)=>n+weight(...p),0)};
     }
     pairingCache={signature,result};return materialize(result);
   }
-  function assignedMate(person,people){const group=pairing(people).pairs.find(pair=>pair.members.some(p=>p.name===person.name));if(!group)return null;const other=group.members.find(p=>p.name!==person.name);return {person:other,...match(person,other)};}
+  function assignedMate(person,people){const group=pairing(people).pairs.find(pair=>pair.members.some(p=>p.name===person.name));if(!group)return null;const other=group.members.find(p=>p.name!==person.name);return {person:other,...match(person,other),selection:workshopFit(person,other)};}
   function recommendations(person,people){
     const candidates=ranking(person,people);
     const leaders=(rows,key,desc)=>{const sorted=[...rows].sort((a,b)=>(desc?b[key]-a[key]:a[key]-b[key])||a.person.name.localeCompare(b.person.name,'ko'));return sorted.length?sorted.filter(x=>Math.abs(x[key]-sorted[0][key])<1e-9):[];};
@@ -139,9 +157,9 @@
   }
   function individual(p){const means=scores(p);const traits=dimensions.map((d,i)=>({name:d.name,key:d.key,score:means[i],strength:Math.abs(means[i]-2.5),label:means[i]<=2?d.left:means[i]>=3?d.right:null})).filter(x=>x.label).sort((a,b)=>b.strength-a.strength);const cutoff=traits[Math.min(1,traits.length-1)]?.strength;return {nickname:p.name,role:p.role,topTraits:traits.filter(t=>t.strength>=cutoff),scores:Object.fromEntries(dimensions.map((d,i)=>[d.key,means[i]])),axes:dimensions.map((d,i)=>({...d,score:means[i],label:means[i]<=2?d.left:means[i]>=3?d.right:'상황에 따라 선택',questionNumbers:questions.filter(q=>q.dim===i).map(q=>q.surveyNumber)})),characterTitle:socialQuestions.filter(q=>q.labels).map(q=>q.labels[p.socialAnswers[q.id]]).join(' · '),preferredMateType:p.socialAnswers.matePreference+1,preferredWords:funQuestions[3].options[p.funAnswers[3]]};}
   function numberedAnswers(p){const answers={};for(const q of questions)answers[q.surveyNumber]=p.answers[q.id];for(const q of funQuestions)answers[q.surveyNumber]=p.funAnswers[q.id]+1;for(const q of socialQuestions)answers[q.surveyNumber]=p.socialAnswers[q.id]+1;return answers;}
-  function report(people){const valid=people.filter(validProfile),groups=pairing(valid);return {pairing:{status:groups.status,method:groups.method,pairs:groups.pairs.map(p=>({members:p.members.map(x=>x.name),similarity:p.score})),unpaired:groups.unpaired.map(p=>p.name)},schema:'workmate-44-v1',questionCatalog:{roles:Object.fromEntries(['pm','dev','design'].map(role=>[role,questions.map(q=>questionFor(q,role))])),fun:funQuestions,social:socialQuestions},method:'8개 축 각각 3문항(1~4)의 평균. 유사도=100×(1−축 평균 차이 합/24). 다른 관점은 차이 합이 큰 후보이며 보완 성과를 뜻하지 않음. 가장 안 맞는 메이트는 업무 리듬 6개 축의 차이 합이 가장 큰 동료이며 역할 선호 2개 축은 제외. 모든 리듬 평균이 같으면 선정하지 않음. 재미 일치율은 9·18·28·29·30번만 사용.',participants:valid.map(p=>({id:p.name,nickname:p.name,role:p.role,answers:numberedAnswers(p),profile:individual(p),assignedMate:assignedMate(p,valid)?.person.name||null,matches:Object.fromEntries(Object.entries(recommendations(p,valid)).map(([key,value])=>[key,Array.isArray(value)?value.map(row=>({nickname:row.person.name,role:row.person.role,similarity:row.score,rawSimilarity:row.rawScore,totalDiff:row.totalDiff,rhythmSimilarity:row.rhythmScore,rawRhythmSimilarity:row.rawRhythmScore,rhythmGap:row.rhythmGap,telepathyRate:row.telepathyRate})):value]))})),roleAverages:['dev','design','pm'].map(role=>{const group=valid.filter(p=>p.role===role);return {role,count:group.length,axes:group.length?dimensions.map((d,i)=>({name:d.name,average:group.reduce((sum,p)=>sum+scores(p)[i],0)/group.length})):[]};}),note:'직군별 문항은 같은 축의 대응 시나리오이나 측정 동등성을 검증한 척도는 아닙니다. 작은 직군 그룹은 개인 응답에 가까울 수 있습니다. 팀 업무·생활 응답과 연결하지 않습니다.'};}
+  function report(people){const valid=people.filter(validProfile),groups=pairing(valid);return {pairing:{status:groups.status,method:groups.method,policy:pairingPolicy,totalCriticalCount:groups.totalCriticalCount,pairs:groups.pairs.map(p=>({members:p.members.map(x=>x.name),similarity:p.score,selection:p.selection})),unpaired:groups.unpaired.map(p=>p.name)},schema:'workmate-44-v1',questionCatalog:{roles:Object.fromEntries(['pm','dev','design'].map(role=>[role,questions.map(q=>questionFor(q,role))])),fun:funQuestions,social:socialQuestions},method:'8개 축 각각 3문항(1~4)의 평균. 유사도=100×(1−축 평균 차이 합/24). 다른 관점은 차이 합이 큰 후보이며 보완 성과를 뜻하지 않음. 가장 안 맞는 메이트는 업무 리듬 6개 축의 차이 합이 가장 큰 동료이며 역할 선호 2개 축은 제외. 모든 리듬 평균이 같으면 선정하지 않음. 재미 일치율은 9·18·28·29·30번만 사용.',participants:valid.map(p=>({id:p.name,nickname:p.name,role:p.role,answers:numberedAnswers(p),profile:individual(p),assignedMate:assignedMate(p,valid)?.person.name||null,matches:Object.fromEntries(Object.entries(recommendations(p,valid)).map(([key,value])=>[key,Array.isArray(value)?value.map(row=>({nickname:row.person.name,role:row.person.role,similarity:row.score,rawSimilarity:row.rawScore,totalDiff:row.totalDiff,rhythmSimilarity:row.rhythmScore,rawRhythmSimilarity:row.rawRhythmScore,rhythmGap:row.rhythmGap,telepathyRate:row.telepathyRate})):value]))})),roleAverages:['dev','design','pm'].map(role=>{const group=valid.filter(p=>p.role===role);return {role,count:group.length,axes:group.length?dimensions.map((d,i)=>({name:d.name,average:group.reduce((sum,p)=>sum+scores(p)[i],0)/group.length})):[]};}),note:'직군별 문항은 같은 축의 대응 시나리오이나 측정 동등성을 검증한 척도는 아닙니다. 작은 직군 그룹은 개인 응답에 가까울 수 있습니다. 팀 업무·생활 응답과 연결하지 않습니다.'};}
   const choices=[1,2,3,4];
-  const api={dimensions,questions,values,choices,funQuestions,socialQuestions,telepathyIds,validFun,validSocial,demoPeople,encode,decode,scores,match,teamCompatibility,ranking,evidence,answerLabel,validProfile,questionFor,pairing,assignedMate,recommendations,individual,numberedAnswers,report};
+  const api={dimensions,questions,values,choices,funQuestions,socialQuestions,telepathyIds,validFun,validSocial,demoPeople,encode,decode,scores,match,teamCompatibility,ranking,evidence,answerLabel,validProfile,questionFor,pairingPolicy,workshopFit,pairing,assignedMate,recommendations,individual,numberedAnswers,report};
   root.Workmate=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

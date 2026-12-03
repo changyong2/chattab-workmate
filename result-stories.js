@@ -153,7 +153,17 @@
     story.typeId=copy.typeId;
     story.variantId=copy.variantId;story.comparisonId=copy.comparisonId;
     story.basis=W.questions.filter(q=>q.dim===copy.focus).sort((a,b)=>Math.abs(person.answers[b.id]-other.answers[b.id])-Math.abs(person.answers[a.id]-other.answers[a.id])||a.id-b.id).slice(0,1).flatMap(q=>[person,other].map(p=>{const actual=W.questionFor(q,p.role);return {name:p.name,number:q.surveyNumber,text:A.optionsFor(actual).find(o=>o.id===p.answers[q.id]).text};}));
-    if(options.mode==='paired'){const pref=W.socialQuestions.find(q=>q.id==='matePreference');story.paragraphs=[person.name+'님과 '+other.name+'님은 전원 중복 없이 편성한 오늘의 1:1 짝꿍이에요. 두 사람의 선호를 함께 반영하므로 개인별 추천 1위와 다를 수 있어요.',person.name+': '+pref.options[person.socialAnswers.matePreference]+' / '+other.name+': '+pref.options[other.socialAnswers.matePreference]+'. 상황별·미정은 유사형 기준을 적용해요. 직군과 재미 질문은 편성 점수에 쓰지 않아요.'];story.method='8개 축 차이의 합을 바탕으로 유사 선호는 유사도를, 다른 성향 선호는 차이를 높게 반영해요. 두 사람 점수를 같은 비중으로 더하고 전원이 한 번씩만 들어가게 편성해요. 20명까지 전체 조합의 합계 최대, 22명부터 두 쌍 교환으로 개선해요. 동점은 닉네임 순서로 결정하며 협업 성과를 보장하지 않아요.';}
+    if(options.mode==='paired'){
+      const fit=W.workshopFit(person,other),a=profile.analyze(person,W,A),b=profile.analyze(other,W,A);
+      const near=a.slice(0,6).map((d,i)=>({i,name:d.name,gap:Math.abs(d.mean-b[i].mean)})).sort((x,y)=>x.gap-y.gap||[1,2,4].includes(y.i)-[1,2,4].includes(x.i)||x.i-y.i).slice(0,2);
+      const roleOpposite=[6,7].filter(i=>a[i].direction!=='mixed'&&b[i].direction!=='mixed'&&a[i].direction!==b[i].direction);
+      const reasons=[`두 사람은 ${near.map(d=>'‘'+d.name+'’').join(' · ')}에서 가까운 응답을 보였어요. ${fit.criticalCount?'다만 '+fit.criticalAxes.join(' · ')+'에는 큰 차이가 남아 있어 아래 조율할 장면도 함께 봐야 해요.':'소통 방식·공유 주기·피드백 시점 세 관점에 큰 평균 차이가 없어서, 함께 진행하며 맞춰야 할 부담을 먼저 줄이는 기준에 들어맞아요.'}`,
+        roleOpposite.length?`역할 쪽에서는 ${roleOpposite.map(i=>'‘'+a[i].name+'’').join(' · ')}의 선호 방향이 달라요. ${roleOpposite.map(i=>person.name+'님은 ‘'+a[i].label+'’, '+other.name+'님은 ‘'+b[i].label+'’').join(' / ')} 쪽이에요. 함께 일할 때 서로 다른 구간에 관심을 보탤 여지를 본 것이고, 어느 쪽의 능력이 더 낫다는 뜻은 아니에요.`:'역할과 작업 단계에서는 양쪽이 뚜렷하게 반대인 조합은 아니에요. 이 둘을 억지로 보완형이라 부르기보다, 협업 리듬이 가까운 점에 무게를 둔 편성이에요. 같은 선호나 상황별 선택이 있으니 자동으로 역할이 나뉠 거라고 기대하지는 않아요.'];
+      story.reading.unshift({heading:'왜 두 사람이 오늘의 짝꿍인가요?',paragraphs:reasons});
+      story.selection={score:fit.score,rhythmScore:fit.rhythmScore,roleContrastScore:fit.roleContrastScore};
+      story.paragraphs=[person.name+'님과 '+other.name+'님은 협업 리듬을 우선하고 역할 선호의 차이를 함께 고려해 편성한 오늘의 1:1 짝꿍이에요. 전원이 한 번씩 들어가는 전체 편성이므로 개인별 최고 점수 상대와 다를 수 있어요.'];
+      story.method='이번 워크숍의 편성 규칙이에요. 소통·공유 주기·피드백 평균 차이가 1.5점 이상인 관점의 총수를 먼저 최소화해요. 그다음 협업 리듬 75%, 역할 선호 차이 20%, 두 사람의 31번 선호 5%를 반영한 전체 합계를 높여요. 협업 리듬 6개 중 소통·공유·피드백은 나머지보다 두 배로 반영해요. 20명까지 모든 편성을 비교하고, 그보다 많으면 근사 편성이에요. 역할 차이는 역량 보완의 증거가 아니며 이 기준은 검증된 궁합 공식이 아니에요. 직군·재미 질문·업무생활 응답은 편성에 쓰지 않아요.';
+    }
     story.analysisNotes=story.paragraphs;
     story.paragraphs=copy.paragraphs;
     story.sections=story.sections.map(section=>section.table?{...section,collapsed:true}:section);
